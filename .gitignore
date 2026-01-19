@@ -24,3 +24,4 @@ signing.properties
 
 # API Keys
 apikeys.properties
+.idea/vcs.xml
