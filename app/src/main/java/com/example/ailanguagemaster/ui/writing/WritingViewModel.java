@@ -7,10 +7,11 @@ import androidx.lifecycle.MutableLiveData;
 import androidx.lifecycle.ViewModel;
 
 import com.example.ailanguagemaster.data.local.ExerciseEntity;
+import com.example.ailanguagemaster.data.model.UserStats;
 import com.example.ailanguagemaster.data.repository.AuthRepository;
 import com.example.ailanguagemaster.data.repository.ExerciseRepository;
 import com.example.ailanguagemaster.data.repository.MasteryRepository;
-import com.example.ailanguagemaster.data.model.Exercise;
+import com.example.ailanguagemaster.data.repository.UserStatsRepository;
 import com.example.ailanguagemaster.domain.usecase.EvaluateWritingUseCase;
 import com.example.ailanguagemaster.domain.usecase.OCRUseCase;
 import com.example.ailanguagemaster.domain.usecase.UpdateMasteryUseCase;
@@ -37,6 +38,7 @@ public class WritingViewModel extends ViewModel {
     private final EvaluateWritingUseCase evaluateWritingUseCase;
     private final UpdateMasteryUseCase updateMasteryUseCase;
     private final MasteryRepository masteryRepository;
+    private final UserStatsRepository userStatsRepository;
     private final AuthRepository authRepository;
     private final ExerciseRepository exerciseRepository;
     private final Executor executor = Executors.newSingleThreadExecutor();
@@ -81,12 +83,14 @@ public class WritingViewModel extends ViewModel {
             EvaluateWritingUseCase evaluateWritingUseCase,
             UpdateMasteryUseCase updateMasteryUseCase,
             MasteryRepository masteryRepository,
+            UserStatsRepository userStatsRepository,
             AuthRepository authRepository,
             ExerciseRepository exerciseRepository) {
         this.ocrUseCase = ocrUseCase;
         this.evaluateWritingUseCase = evaluateWritingUseCase;
         this.updateMasteryUseCase = updateMasteryUseCase;
         this.masteryRepository = masteryRepository;
+        this.userStatsRepository = userStatsRepository;
         this.authRepository = authRepository;
         this.exerciseRepository = exerciseRepository;
         loadExercises();
@@ -167,6 +171,7 @@ public class WritingViewModel extends ViewModel {
                     }
 
                     updateMastery(json.getDouble("overallBand"));
+                    updateUserStats(json.getDouble("overallBand"));
                 } catch (Exception e) {
                     _feedback.postValue("Parsing Error: " + e.getMessage() + "\nRaw: " + result.getText());
                 }
@@ -202,6 +207,22 @@ public class WritingViewModel extends ViewModel {
             
             // Assume score > 6.0 is "success" for BKT probability update
             updateMasteryUseCase.execute(writingMastery, score >= 6.0);
+        });
+    }
+
+    private void updateUserStats(double score) {
+        String userId = authRepository.getCurrentUser() != null ? authRepository.getCurrentUser().getUid() : "guest";
+        userStatsRepository.getUserStats(userId, stats -> {
+            stats.setTotalExercises(stats.getTotalExercises() + 1);
+            stats.setCompletedToday(stats.getCompletedToday() + 1);
+            
+            // Calculate new average accuracy
+            double currentTotalAccuracy = stats.getAccuracy() * (stats.getTotalExercises() - 1);
+            double newAccuracy = (currentTotalAccuracy + (score / 9.0 * 100)) / stats.getTotalExercises();
+            stats.setAccuracy((int) newAccuracy);
+            
+            stats.setLastActiveTimestamp(System.currentTimeMillis());
+            userStatsRepository.updateStats(stats);
         });
     }
 }

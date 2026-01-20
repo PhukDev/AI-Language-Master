@@ -1,3 +1,5 @@
+import java.util.Properties
+
 plugins {
     alias(libs.plugins.android.application)
     alias(libs.plugins.kotlin.android)
@@ -6,6 +8,14 @@ plugins {
     alias(libs.plugins.ksp)
     alias(libs.plugins.kotlin.serialization)
     alias(libs.plugins.google.services)
+}
+
+// Load API keys from properties file
+val apiKeys = Properties().apply {
+    val propFile = rootProject.file("apikeys.properties")
+    if (propFile.exists()) {
+        load(propFile.inputStream())
+    }
 }
 
 android {
@@ -20,6 +30,10 @@ android {
         versionName = "1.0"
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
+        
+        // Inject API Key from apikeys.properties
+        val key = apiKeys.getProperty("GEMINI_API_KEY") ?: ""
+        buildConfigField("String", "GEMINI_API_KEY", "\"$key\"")
     }
 
     buildTypes {
@@ -43,17 +57,6 @@ android {
         dataBinding = true
         compose = false
         buildConfig = true
-    }
-
-    // Load API keys from properties file
-    val apiKeysFile = rootProject.file("apikeys.properties")
-    val apiKeys = java.util.Properties()
-    if (apiKeysFile.exists()) {
-        apiKeys.load(apiKeysFile.inputStream())
-    }
-
-    defaultConfig {
-        buildConfigField("String", "GEMINI_API_KEY", "\"${apiKeys.getProperty("GEMINI_API_KEY", "")}\"")
     }
 }
 

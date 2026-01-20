@@ -12,6 +12,7 @@ import androidx.lifecycle.ViewModelProvider;
 import androidx.navigation.Navigation;
 
 import com.example.ailanguagemaster.R;
+import com.example.ailanguagemaster.data.model.UserStats;
 import com.example.ailanguagemaster.databinding.FragmentDashboardBinding;
 import com.google.firebase.auth.FirebaseAuth;
 
@@ -34,39 +35,69 @@ public class DashboardFragment extends Fragment {
         super.onViewCreated(view, savedInstanceState);
         viewModel = new ViewModelProvider(this).get(DashboardViewModel.class);
 
+        setupStaticUI();
+        setupObservers();
+        setupClickListeners();
+    }
+
+    private void setupStaticUI() {
         boolean isGuest = FirebaseAuth.getInstance().getCurrentUser() == null;
         if (isGuest) {
             binding.tvGreeting.setText("Chào bạn,");
             binding.tvUsername.setText("Khách 👋");
             binding.ivProfile.setImageResource(android.R.drawable.ic_menu_help);
-            
-            // Show guest banner
             binding.cardGuestBanner.setVisibility(View.VISIBLE);
-            binding.btnRegisterPrompt.setOnClickListener(v -> 
-                Navigation.findNavController(view).navigate(R.id.action_dashboardFragment_to_registerFragment)
-            );
+        } else {
+            String name = FirebaseAuth.getInstance().getCurrentUser().getDisplayName();
+            binding.tvUsername.setText((name != null && !name.isEmpty() ? name : "Người dùng") + " 👋");
         }
+    }
+
+    private void setupObservers() {
+        viewModel.getGreeting().observe(getViewLifecycleOwner(), greeting -> 
+            binding.tvGreeting.setText(greeting)
+        );
 
         viewModel.getMasteryList().observe(getViewLifecycleOwner(), masteryList -> 
             binding.masteryRadarView.setData(masteryList, viewModel.getSkillLabels().getValue())
         );
 
+        viewModel.getUserStats().observe(getViewLifecycleOwner(), this::updateStatsUI);
+    }
+
+    private void updateStatsUI(UserStats stats) {
+        if (stats == null) return;
+
+        // Main Stats
+        binding.tvTotalExercises.setText(String.valueOf(stats.getTotalExercises()));
+        binding.tvTotalHours.setText(String.format("%.1fh", stats.getTotalHours()));
+        binding.tvAccuracy.setText(stats.getAccuracy() + "%");
+
+        // Daily Goal
+        int progress = (int) (((float) stats.getCompletedToday() / stats.getDailyGoal()) * 100);
+        binding.progressDailyGoal.setProgress(progress);
+        binding.tvDailyGoalCount.setText(stats.getCompletedToday() + "/" + stats.getDailyGoal());
+
+        if (stats.getCompletedToday() >= stats.getDailyGoal()) {
+            binding.tvDailyGoalDesc.setText("Tuyệt vời! Bạn đã hoàn thành mục tiêu hôm nay.");
+        } else {
+            int remaining = stats.getDailyGoal() - stats.getCompletedToday();
+            binding.tvDailyGoalDesc.setText("Hoàn thành thêm " + remaining + " bài tập nữa!");
+        }
+    }
+
+    private void setupClickListeners() {
+        binding.btnRegisterPrompt.setOnClickListener(v -> 
+            Navigation.findNavController(requireView()).navigate(R.id.action_dashboardFragment_to_registerFragment)
+        );
+
         binding.cardRecWriting.setOnClickListener(v -> 
-            Navigation.findNavController(view).navigate(R.id.action_dashboardFragment_to_writingTopicListFragment)
+            Navigation.findNavController(requireView()).navigate(R.id.action_dashboardFragment_to_writingTopicListFragment)
         );
 
         binding.cardRecReading.setOnClickListener(v -> 
-            Navigation.findNavController(view).navigate(R.id.action_dashboardFragment_to_readingTopicListFragment)
+            Navigation.findNavController(requireView()).navigate(R.id.action_dashboardFragment_to_readingTopicListFragment)
         );
-
-        binding.btnNotifications.setOnClickListener(v -> {
-            // Notification logic here
-        });
-
-        // Logout logic - pop back stack to login
-        // Assuming the logout button is in the profile or elsewhere, 
-        // but for now I'll just use the old binding if it exists or remove if not.
-        // The mockup doesn't show a logout button on main dashboard, usually it's in Profile (Cá nhân).
     }
 
     @Override

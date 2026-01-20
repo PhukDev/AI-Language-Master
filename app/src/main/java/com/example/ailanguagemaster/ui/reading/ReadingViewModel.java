@@ -4,14 +4,16 @@ import androidx.lifecycle.LiveData;
 import androidx.lifecycle.MutableLiveData;
 import androidx.lifecycle.ViewModel;
 import com.example.ailanguagemaster.data.local.ExerciseEntity;
+import com.example.ailanguagemaster.data.repository.AuthRepository;
 import com.example.ailanguagemaster.data.repository.ExerciseRepository;
+import com.example.ailanguagemaster.data.repository.UserStatsRepository;
+import com.example.ailanguagemaster.data.model.UserStats;
 import com.example.ailanguagemaster.domain.usecase.ReadingAssistantUseCase;
 import com.google.ai.client.generativeai.type.GenerateContentResponse;
 import com.google.common.util.concurrent.FutureCallback;
 import com.google.common.util.concurrent.Futures;
 import com.google.common.util.concurrent.ListenableFuture;
 import com.google.gson.Gson;
-import com.google.gson.reflect.TypeToken;
 
 import java.util.List;
 import java.util.concurrent.Executor;
@@ -25,6 +27,8 @@ import dagger.hilt.android.lifecycle.HiltViewModel;
 public class ReadingViewModel extends ViewModel {
     private final ReadingAssistantUseCase readingAssistantUseCase;
     private final ExerciseRepository exerciseRepository;
+    private final UserStatsRepository userStatsRepository;
+    private final AuthRepository authRepository;
     private final Executor executor = Executors.newSingleThreadExecutor();
 
     private final MutableLiveData<List<ExerciseEntity>> _exercises = new MutableLiveData<>();
@@ -45,9 +49,14 @@ public class ReadingViewModel extends ViewModel {
     private final Gson gson = new Gson();
 
     @Inject
-    public ReadingViewModel(ReadingAssistantUseCase readingAssistantUseCase, ExerciseRepository exerciseRepository) {
+    public ReadingViewModel(ReadingAssistantUseCase readingAssistantUseCase, 
+                          ExerciseRepository exerciseRepository,
+                          UserStatsRepository userStatsRepository,
+                          AuthRepository authRepository) {
         this.readingAssistantUseCase = readingAssistantUseCase;
         this.exerciseRepository = exerciseRepository;
+        this.userStatsRepository = userStatsRepository;
+        this.authRepository = authRepository;
         loadExercises();
     }
 
@@ -112,5 +121,21 @@ public class ReadingViewModel extends ViewModel {
                 _isLoading.postValue(false);
             }
         }, executor);
+    }
+
+    public void completeExercise(double scorePercent) {
+        String userId = authRepository.getCurrentUser() != null ? authRepository.getCurrentUser().getUid() : "guest";
+        userStatsRepository.getUserStats(userId, stats -> {
+            stats.setTotalExercises(stats.getTotalExercises() + 1);
+            stats.setCompletedToday(stats.getCompletedToday() + 1);
+            
+            // Average accuracy
+            double currentTotalAccuracy = stats.getAccuracy() * (stats.getTotalExercises() - 1);
+            double newAccuracy = (currentTotalAccuracy + scorePercent) / stats.getTotalExercises();
+            stats.setAccuracy((int) newAccuracy);
+            
+            stats.setLastActiveTimestamp(System.currentTimeMillis());
+            userStatsRepository.updateStats(stats);
+        });
     }
 }
