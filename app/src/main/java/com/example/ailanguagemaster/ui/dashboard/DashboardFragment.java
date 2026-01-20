@@ -98,6 +98,15 @@ public class DashboardFragment extends Fragment {
         binding.cardRecReading.setOnClickListener(v -> 
             Navigation.findNavController(requireView()).navigate(R.id.action_dashboardFragment_to_readingTopicListFragment)
         );
+
+        // Navigate to Profile when clicking on avatar
+        binding.ivProfile.setOnClickListener(v -> {
+            if (FirebaseAuth.getInstance().getCurrentUser() != null) {
+                Navigation.findNavController(requireView()).navigate(R.id.action_dashboardFragment_to_profileFragment);
+            } else {
+                Navigation.findNavController(requireView()).navigate(R.id.action_dashboardFragment_to_registerFragment);
+            }
+        });
     }
 
     @Override

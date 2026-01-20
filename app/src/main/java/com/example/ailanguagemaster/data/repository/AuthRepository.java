@@ -32,4 +32,19 @@ public class AuthRepository {
     public FirebaseUser getCurrentUser() {
         return firebaseAuth.getCurrentUser();
     }
+
+    public Task<Void> updateProfile(String name) {
+        FirebaseUser user = firebaseAuth.getCurrentUser();
+        if (user != null) {
+            com.google.firebase.auth.UserProfileChangeRequest profileUpdates = new com.google.firebase.auth.UserProfileChangeRequest.Builder()
+                    .setDisplayName(name)
+                    .build();
+            return user.updateProfile(profileUpdates);
+        }
+        return com.google.android.gms.tasks.Tasks.forException(new Exception("No user logged in"));
+    }
+
+    public Task<Void> sendPasswordResetEmail(String email) {
+        return firebaseAuth.sendPasswordResetEmail(email);
+    }
 }

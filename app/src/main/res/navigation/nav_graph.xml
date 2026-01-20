@@ -45,6 +45,9 @@
         <action
             android:id="@+id/action_dashboardFragment_to_registerFragment"
             app:destination="@id/registerFragment" />
+        <action
+            android:id="@+id/action_dashboardFragment_to_profileFragment"
+            app:destination="@id/profileFragment" />
     </fragment>
 
     <fragment
@@ -100,5 +103,11 @@
             android:id="@+id/action_placementTestFragment_to_dashboardFragment"
             app:destination="@id/dashboardFragment" />
     </fragment>
+
+    <fragment
+        android:id="@+id/profileFragment"
+        android:name="com.example.ailanguagemaster.ui.profile.ProfileFragment"
+        android:label="Profile"
+        tools:layout="@layout/fragment_profile" />
 
 </navigation>

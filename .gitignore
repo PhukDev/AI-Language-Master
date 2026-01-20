@@ -25,3 +25,5 @@ signing.properties
 # API Keys
 apikeys.properties
 .idea/vcs.xml
+
+build_log.txt
