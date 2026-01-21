@@ -20,6 +20,10 @@ public class MainActivity extends AppCompatActivity {
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
+        
+        // Use standard system bar handling (not edge-to-edge)
+        androidx.core.view.WindowCompat.setDecorFitsSystemWindows(getWindow(), true);
+        
         binding = ActivityMainBinding.inflate(getLayoutInflater());
         setContentView(binding.getRoot());
 

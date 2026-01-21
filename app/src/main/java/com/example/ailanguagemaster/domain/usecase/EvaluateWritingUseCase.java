@@ -25,8 +25,16 @@ public class EvaluateWritingUseCase {
                 "- lexicalResource: score out of 9.0 (double)\n" +
                 "- grammarRangeAccuracy: score out of 9.0 (double)\n" +
                 "- overallBand: overall band score out of 9.0 (double)\n" +
-                "- detailedFeedback: comprehensive string explaining the scores and suggestions for improvement.\n" +
-                "- vocabularySuggestions: a list of better vocabulary alternatives used in the text.";
+                "- detailedFeedback: a comprehensive string with the following STRUCTURED FORMAT:\n\n" +
+                "  **📝 Task Response (Hoàn thành yêu cầu đề bài):**\n" +
+                "  [Giải thích hoàn toàn bằng TIẾNG VIỆT về việc bài viết có đáp ứng yêu cầu đề bài hay không, có luận điểm rõ ràng không, có phát triển ý đầy đủ không.]\n\n" +
+                "  **🔗 Coherence & Cohesion (Mạch lạc và liên kết):**\n" +
+                "  [Trích dẫn nguyên văn TIẾNG ANH các đoạn/câu bị lỗi về mạch lạc hoặc liên kết, sau đó giải thích tại sao bằng TIẾNG VIỆT. Ví dụ: '\"Technology is good. Student can learn.\" → Hai câu này thiếu từ nối, cần thêm liên từ như \"Therefore\" hoặc \"As a result\".']\n\n" +
+                "  **📚 Lexical Resource (Vốn từ vựng):**\n" +
+                "  [Liệt kê các từ/cụm từ yếu kém trong bài, sau đó gợi ý từ vựng phù hợp hơn. Format: 'Từ yếu → Gợi ý tốt hơn'. Ví dụ: 'good → beneficial/advantageous', 'bad → detrimental/harmful'.]\n\n" +
+                "  **✏️ Grammar Range & Accuracy (Ngữ pháp):**\n" +
+                "  [Chỉ ra các lỗi ngữ pháp cụ thể, giải thích lỗi bằng TIẾNG VIỆT, và cung cấp câu đã sửa. Format: '❌ \"Câu sai\" → Giải thích lỗi bằng tiếng Việt → ✓ \"Câu đã sửa đúng\"'.]\n\n" +
+                "- vocabularySuggestions: a list of better vocabulary alternatives (array of strings).";
         return geminiService.evaluateWriting(prompt);
     }
 }

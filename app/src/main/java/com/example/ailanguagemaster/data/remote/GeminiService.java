@@ -28,8 +28,18 @@ public class GeminiService {
     }
 
     public ListenableFuture<GenerateContentResponse> explainReading(String passage, String question, String answer) {
-        String prompt = "Passage: " + passage + "\nQuestion: " + question + "\nStudent Answer: " + answer + 
-                "\nExplain why this answer is correct or incorrect based on the passage.";
+        String prompt = "You are a language learning assistant. A student has answered a reading comprehension question.\n\n" +
+                "Passage: " + passage + "\n\n" +
+                "Question: " + question + "\n" +
+                "Student's Answer: " + answer + "\n\n" +
+                "Please explain whether the answer is correct or incorrect.\n\n" +
+                "IMPORTANT FORMATTING RULES:\n" +
+                "1. Provide your explanation in an INTERLEAVED BILINGUAL format.\n" +
+                "2. For EACH point of explanation, write the English sentence first, then IMMEDIATELY follow it with the Vietnamese translation in parentheses or on the next line.\n" +
+                "3. Example format:\n" +
+                "   - The answer is correct because the passage mentions... (Đáp án đúng vì đoạn văn có đề cập...)\n" +
+                "   - The key phrase 'climate change' in paragraph 2... (Cụm từ quan trọng 'climate change' ở đoạn 2...)\n" +
+                "4. Be specific about which part of the passage supports the answer.";
         Content content = new Content.Builder()
                 .addText(prompt)
                 .build();

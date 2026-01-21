@@ -15,7 +15,7 @@ public class ReadingAssistantUseCase {
     }
 
     public ListenableFuture<GenerateContentResponse> summarize(String content) {
-        String prompt = "Summarize the following text into key bullet points:\n\n" + content;
+        String prompt = "Hãy tóm tắt văn bản sau đây thành các ý chính bằng TIẾNG VIỆT (dưới dạng gạch đầu dòng):\n\n" + content;
         return geminiService.evaluateWriting(prompt);
     }
 

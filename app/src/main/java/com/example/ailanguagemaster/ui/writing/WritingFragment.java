@@ -59,6 +59,10 @@ public class WritingFragment extends Fragment {
             viewModel.submitWriting(content);
         });
 
+        binding.btnCloseFeedback.setOnClickListener(v -> {
+            binding.cardFeedback.setVisibility(View.GONE);
+        });
+
         viewModel.getWritingContent().observe(getViewLifecycleOwner(), content -> {
             if (!binding.writingInput.getText().toString().equals(content)) {
                 binding.writingInput.setText(content);
@@ -67,12 +71,8 @@ public class WritingFragment extends Fragment {
 
         viewModel.getFeedback().observe(getViewLifecycleOwner(), feedback -> {
             if (feedback != null && !feedback.isEmpty()) {
-                binding.tvFeedbackHeader.setVisibility(android.view.View.VISIBLE);
                 binding.cardFeedback.setVisibility(android.view.View.VISIBLE);
                 binding.tvDetailedFeedback.setText(feedback);
-                
-                // Scroll to feedback
-                binding.nestedScrollView.post(() -> binding.nestedScrollView.smoothScrollTo(0, binding.tvFeedbackHeader.getTop()));
                 
                 android.widget.Toast.makeText(getContext(), "Evaluation Complete", android.widget.Toast.LENGTH_SHORT).show();
             }
@@ -93,6 +93,9 @@ public class WritingFragment extends Fragment {
                     chip.setChipStrokeWidth(1f);
                     binding.cgVocabSuggestions.addView(chip);
                 }
+            } else {
+                binding.tvVocabHeader.setVisibility(android.view.View.GONE);
+                binding.cgVocabSuggestions.setVisibility(android.view.View.GONE);
             }
         });
 

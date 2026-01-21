@@ -116,6 +116,7 @@ public class ReadingFragment extends Fragment {
             android.widget.TextView tvText = questionView.findViewById(com.example.ailanguagemaster.R.id.tv_question_text);
             android.widget.RadioGroup rgOptions = questionView.findViewById(com.example.ailanguagemaster.R.id.rg_options);
             android.widget.TextView tvExplanation = questionView.findViewById(com.example.ailanguagemaster.R.id.tv_explanation);
+            com.google.android.material.button.MaterialButton btnAiExplain = questionView.findViewById(com.example.ailanguagemaster.R.id.btn_ai_explain);
 
             tvNumber.setText("QUESTION " + (i + 1) + " OF " + questions.size());
             tvText.setText(question.getText());
@@ -127,6 +128,9 @@ public class ReadingFragment extends Fragment {
                 com.example.ailanguagemaster.R.id.rb_option_c,
                 com.example.ailanguagemaster.R.id.rb_option_d
             };
+
+            // Store selected answer for AI explanation
+            final String[] selectedAnswer = {""};
 
             for (int j = 0; j < rbIds.length; j++) {
                 android.widget.RadioButton rb = questionView.findViewById(rbIds[j]);
@@ -140,21 +144,22 @@ public class ReadingFragment extends Fragment {
                     rb.setOnClickListener(v -> {
                         // Handle answer selection
                         String selectedLetter = String.valueOf((char)('A' + optionIndex));
+                        selectedAnswer[0] = options.get(optionIndex);
                         boolean isCorrect = question.getCorrectAnswer().equalsIgnoreCase(selectedLetter);
                         
                         tvExplanation.setVisibility(View.VISIBLE);
+                        btnAiExplain.setVisibility(View.VISIBLE);
+                        
                         if (isCorrect) {
-                            tvExplanation.setText("Correct! The answer is " + question.getCorrectAnswer());
+                            tvExplanation.setText("✓ Correct! The answer is " + question.getCorrectAnswer());
                             tvExplanation.setTextColor(getResources().getColor(com.example.ailanguagemaster.R.color.accent_emerald, null));
                         } else {
-                            tvExplanation.setText("Incorrect. The correct answer is " + question.getCorrectAnswer());
+                            tvExplanation.setText("✗ Incorrect. The correct answer is " + question.getCorrectAnswer());
                             tvExplanation.setTextColor(getResources().getColor(com.example.ailanguagemaster.R.color.accent_orange, null));
                         }
                         
-                        // Highlight selection (the RadioGroup should handle this but let's be explicit)
                         rb.setChecked(true);
                         
-                        // Disable buttons after selection to prevent multiple attempts
                         for (int k = 0; k < rgOptions.getChildCount(); k++) {
                             rgOptions.getChildAt(k).setEnabled(false);
                         }
@@ -163,6 +168,14 @@ public class ReadingFragment extends Fragment {
                     rb.setVisibility(View.GONE);
                 }
             }
+
+            // AI Explain button for this specific question
+            btnAiExplain.setOnClickListener(v -> {
+                com.example.ailanguagemaster.data.local.ExerciseEntity current = viewModel.getCurrentExercise().getValue();
+                if (current != null) {
+                    viewModel.explainAnswer(current.getContent(), question.getText(), selectedAnswer[0]);
+                }
+            });
 
             binding.questionsContainer.addView(questionView);
         }
