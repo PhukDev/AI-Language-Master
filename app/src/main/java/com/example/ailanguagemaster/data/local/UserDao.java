@@ -28,6 +28,9 @@ public interface UserDao {
     @Query("UPDATE users SET role = :role WHERE uid = :uid")
     void updateUserRole(String uid, String role);
     
+    @Query("UPDATE users SET status = :status WHERE uid = :uid")
+    void updateUserStatus(String uid, String status);
+    
     @Query("UPDATE users SET lastLoginAt = :timestamp WHERE uid = :uid")
     void updateLastLogin(String uid, long timestamp);
     

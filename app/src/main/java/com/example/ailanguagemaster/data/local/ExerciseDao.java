@@ -19,6 +19,15 @@ public interface ExerciseDao {
     @Insert(onConflict = OnConflictStrategy.REPLACE)
     void insertExercises(List<ExerciseEntity> exercises);
 
+    @Insert(onConflict = OnConflictStrategy.REPLACE)
+    void insertExercise(ExerciseEntity exercise);
+
+    @androidx.room.Update
+    void updateExercise(ExerciseEntity exercise);
+
+    @androidx.room.Delete
+    void deleteExercise(ExerciseEntity exercise);
+
     @Query("SELECT * FROM exercises")
     LiveData<List<ExerciseEntity>> getAllExercises();
 

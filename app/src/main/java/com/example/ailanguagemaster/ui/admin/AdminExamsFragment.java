@@ -17,7 +17,7 @@ import dagger.hilt.android.AndroidEntryPoint;
  * Admin fragment for managing exams.
  */
 @AndroidEntryPoint
-public class AdminExamsFragment extends Fragment {
+public class AdminExamsFragment extends Fragment implements ExamAdapter.OnExamActionListener {
 
     private com.example.ailanguagemaster.databinding.FragmentAdminExamsBinding binding;
     private AdminExamsViewModel viewModel;
@@ -38,11 +38,71 @@ public class AdminExamsFragment extends Fragment {
         setupRecyclerView();
         setupFilters();
         setupSearch();
+        setupSortButton();
+        setupFAB();
         observeData();
     }
 
+    private void setupFAB() {
+        binding.btnAddExam.setOnClickListener(v -> showAddEditDialog(null));
+    }
+    
+    private void setupSortButton() {
+        binding.btnSort.setOnClickListener(v -> {
+            android.widget.PopupMenu popup = new android.widget.PopupMenu(
+                    new android.view.ContextThemeWrapper(requireContext(), R.style.DarkPopupTheme), v);
+            popup.inflate(R.menu.menu_sort_exams);
+            
+            popup.setOnMenuItemClickListener(item -> {
+                int id = item.getItemId();
+                if (id == R.id.sort_name_asc) {
+                    viewModel.setSortType(AdminExamsViewModel.SortType.NAME_ASC);
+                    binding.tvSortLabel.setText("Tên A-Z");
+                } else if (id == R.id.sort_name_desc) {
+                    viewModel.setSortType(AdminExamsViewModel.SortType.NAME_DESC);
+                    binding.tvSortLabel.setText("Tên Z-A");
+                } else if (id == R.id.sort_newest) {
+                    viewModel.setSortType(AdminExamsViewModel.SortType.NEWEST);
+                    binding.tvSortLabel.setText("Mới nhất");
+                } else if (id == R.id.sort_duration) {
+                    viewModel.setSortType(AdminExamsViewModel.SortType.TYPE);
+                    binding.tvSortLabel.setText("Theo loại");
+                }
+                return true;
+            });
+            popup.show();
+        });
+    }
+
+    private void showAddEditDialog(@Nullable com.example.ailanguagemaster.data.local.ExerciseEntity exercise) {
+        AddEditExamDialog dialog = AddEditExamDialog.newInstance(exercise);
+        dialog.setOnSaveListener((updatedExercise, isNew) -> {
+            if (isNew) {
+                viewModel.addExercise(updatedExercise);
+            } else {
+                viewModel.updateExercise(updatedExercise);
+            }
+        });
+        dialog.show(getChildFragmentManager(), "AddEditExamDialog");
+    }
+
+    @Override
+    public void onEdit(com.example.ailanguagemaster.data.local.ExerciseEntity exercise) {
+        showAddEditDialog(exercise);
+    }
+
+    @Override
+    public void onDelete(com.example.ailanguagemaster.data.local.ExerciseEntity exercise) {
+        new com.google.android.material.dialog.MaterialAlertDialogBuilder(requireContext())
+                .setTitle("Xóa đề thi")
+                .setMessage("Bạn có chắc chắn muốn xóa đề thi '" + exercise.getTitle() + "'? Hành động này không thể hoàn tác.")
+                .setPositiveButton("Xóa", (dialog, which) -> viewModel.deleteExercise(exercise))
+                .setNegativeButton("Hủy", null)
+                .show();
+    }
+
     private void setupRecyclerView() {
-        adapter = new ExamAdapter();
+        adapter = new ExamAdapter(this);
         binding.rvExams.setLayoutManager(new androidx.recyclerview.widget.LinearLayoutManager(getContext()));
         binding.rvExams.setAdapter(adapter);
     }

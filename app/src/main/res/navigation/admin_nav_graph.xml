@@ -29,4 +29,14 @@
         android:label="Thống kê Hệ thống"
         tools:layout="@layout/fragment_admin_stats" />
 
+    <fragment
+        android:id="@+id/studentDetailFragment"
+        android:name="com.example.ailanguagemaster.ui.admin.StudentDetailFragment"
+        android:label="Chi tiết Học viên"
+        tools:layout="@layout/fragment_student_detail">
+        <argument
+            android:name="studentId"
+            app:argType="string" />
+    </fragment>
+
 </navigation>

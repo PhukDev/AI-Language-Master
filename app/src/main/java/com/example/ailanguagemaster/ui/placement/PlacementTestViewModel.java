@@ -71,7 +71,7 @@ public class PlacementTestViewModel extends ViewModel {
         // Survey Questions (1-3)
         questions.add(new PlacementQuestion(
                 "Which skill do you want to improve the most?",
-                new String[]{"Listening", "Speaking", "Reading", "Writing"},
+                new String[]{"Reading", "Writing"},
                 -1, PlacementQuestion.Type.SURVEY));
 
         questions.add(new PlacementQuestion(

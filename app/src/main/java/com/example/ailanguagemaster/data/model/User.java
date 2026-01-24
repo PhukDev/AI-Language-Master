@@ -14,6 +14,9 @@ public class User {
     public static final String ROLE_USER = "user";
     public static final String ROLE_ADMIN = "admin";
     
+    public static final String STATUS_ACTIVE = "active";
+    public static final String STATUS_LOCKED = "locked";
+    
     @PrimaryKey
     @NonNull
     private String uid;
@@ -21,12 +24,14 @@ public class User {
     private String email;
     private String displayName;
     private String role; // "user" or "admin"
+    private String status; // "active" or "locked"
     private long createdAt;
     private long lastLoginAt;
     
     public User(@NonNull String uid) {
         this.uid = uid;
         this.role = ROLE_USER;
+        this.status = STATUS_ACTIVE;
         this.createdAt = System.currentTimeMillis();
         this.lastLoginAt = System.currentTimeMillis();
     }
@@ -48,6 +53,9 @@ public class User {
     public String getRole() { return role; }
     public void setRole(String role) { this.role = role; }
     
+    public String getStatus() { return status; }
+    public void setStatus(String status) { this.status = status; }
+    
     public long getCreatedAt() { return createdAt; }
     public void setCreatedAt(long createdAt) { this.createdAt = createdAt; }
     
@@ -61,5 +69,9 @@ public class User {
     
     public boolean isUser() {
         return ROLE_USER.equals(role);
+    }
+    
+    public boolean isLocked() {
+        return STATUS_LOCKED.equals(status);
     }
 }

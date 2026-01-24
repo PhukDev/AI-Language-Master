@@ -13,7 +13,14 @@ import com.example.ailanguagemaster.databinding.ItemAdminExamBinding;
 
 public class ExamAdapter extends ListAdapter<ExerciseEntity, ExamAdapter.ExamViewHolder> {
 
-    public ExamAdapter() {
+    private final OnExamActionListener listener;
+
+    public interface OnExamActionListener {
+        void onEdit(ExerciseEntity exercise);
+        void onDelete(ExerciseEntity exercise);
+    }
+
+    public ExamAdapter(OnExamActionListener listener) {
         super(new DiffUtil.ItemCallback<ExerciseEntity>() {
             @Override
             public boolean areItemsTheSame(@NonNull ExerciseEntity oldItem, @NonNull ExerciseEntity newItem) {
@@ -23,9 +30,11 @@ public class ExamAdapter extends ListAdapter<ExerciseEntity, ExamAdapter.ExamVie
             @Override
             public boolean areContentsTheSame(@NonNull ExerciseEntity oldItem, @NonNull ExerciseEntity newItem) {
                 return oldItem.getTitle().equals(newItem.getTitle()) &&
-                       oldItem.getType().equals(newItem.getType());
+                       oldItem.getType().equals(newItem.getType()) &&
+                       (oldItem.getContent() != null ? oldItem.getContent() : "").equals(newItem.getContent());
             }
         });
+        this.listener = listener;
     }
 
     @NonNull
@@ -33,7 +42,7 @@ public class ExamAdapter extends ListAdapter<ExerciseEntity, ExamAdapter.ExamVie
     public ExamViewHolder onCreateViewHolder(@NonNull ViewGroup parent, int viewType) {
         ItemAdminExamBinding binding = ItemAdminExamBinding.inflate(
                 LayoutInflater.from(parent.getContext()), parent, false);
-        return new ExamViewHolder(binding);
+        return new ExamViewHolder(binding, listener);
     }
 
     @Override
@@ -43,10 +52,12 @@ public class ExamAdapter extends ListAdapter<ExerciseEntity, ExamAdapter.ExamVie
 
     static class ExamViewHolder extends RecyclerView.ViewHolder {
         private final ItemAdminExamBinding binding;
+        private final OnExamActionListener listener;
 
-        public ExamViewHolder(ItemAdminExamBinding binding) {
+        public ExamViewHolder(ItemAdminExamBinding binding, OnExamActionListener listener) {
             super(binding.getRoot());
             this.binding = binding;
+            this.listener = listener;
         }
 
         public void bind(ExerciseEntity exercise) {
@@ -62,6 +73,10 @@ public class ExamAdapter extends ListAdapter<ExerciseEntity, ExamAdapter.ExamVie
             
             // View count (placeholder as entity doesn't have it yet)
             binding.tvViewCount.setText("0 lượt xem");
+
+            // Click listeners
+            binding.btnEdit.setOnClickListener(v -> listener.onEdit(exercise));
+            binding.btnDelete.setOnClickListener(v -> listener.onDelete(exercise));
         }
     }
 }

@@ -63,6 +63,7 @@ public class UserRepository {
                             if (user.getDisplayName() == null) user.setDisplayName("");
                             if (user.getEmail() == null) user.setEmail("");
                             if (user.getRole() == null) user.setRole(User.ROLE_USER);
+                            if (user.getStatus() == null) user.setStatus(User.STATUS_ACTIVE);
                         }
                     } catch (RuntimeException e) {
                         Log.e(TAG, "Error deserializing user data", e);
@@ -130,6 +131,7 @@ public class UserRepository {
         userData.put("email", user.getEmail());
         userData.put("displayName", user.getDisplayName());
         userData.put("role", user.getRole());
+        userData.put("status", user.getStatus() != null ? user.getStatus() : User.STATUS_ACTIVE);
         userData.put("createdAt", user.getCreatedAt());
         userData.put("lastLoginAt", user.getLastLoginAt());
         
@@ -195,6 +197,33 @@ public class UserRepository {
                 });
             });
     }
+
+    /**
+     * Lock user account (admin only).
+     */
+    public Task<Void> lockUser(String uid) {
+        return updateUserStatus(uid, User.STATUS_LOCKED);
+    }
+
+    /**
+     * Unlock user account (admin only).
+     */
+    public Task<Void> unlockUser(String uid) {
+        return updateUserStatus(uid, User.STATUS_ACTIVE);
+    }
+
+    private Task<Void> updateUserStatus(String uid, String status) {
+        return firestore.collection(COLLECTION_USERS).document(uid)
+            .update("status", status)
+            .addOnSuccessListener(aVoid -> {
+                executor.execute(() -> {
+                    userDao.updateUserStatus(uid, status);
+                    if (cachedUser != null && cachedUser.getUid().equals(uid)) {
+                        cachedUser.setStatus(status);
+                    }
+                });
+            });
+    }
     
     /**
      * Clear cached user on logout.
@@ -238,6 +267,7 @@ public class UserRepository {
                                     if (user.getDisplayName() == null) user.setDisplayName("");
                                     if (user.getEmail() == null) user.setEmail("");
                                     if (user.getRole() == null) user.setRole(User.ROLE_USER);
+                                    if (user.getStatus() == null) user.setStatus(User.STATUS_ACTIVE);
                                     
                                     userDao.insertUser(user);
                                 }
@@ -249,6 +279,26 @@ public class UserRepository {
                 }
             })
             .addOnFailureListener(e -> Log.e(TAG, "Failed to sync all users", e));
+    }
+
+    /**
+     * Update user display name in Firestore and Room.
+     */
+    public Task<Void> updateDisplayName(String uid, String newName) {
+        return firestore.collection(COLLECTION_USERS).document(uid)
+            .update("displayName", newName)
+            .addOnSuccessListener(aVoid -> {
+                executor.execute(() -> {
+                    User user = userDao.getUserById(uid);
+                    if (user != null) {
+                        user.setDisplayName(newName);
+                        userDao.updateUser(user);
+                    }
+                    if (cachedUser != null && cachedUser.getUid().equals(uid)) {
+                        cachedUser.setDisplayName(newName);
+                    }
+                });
+            });
     }
 
     public interface AdminCheckCallback {

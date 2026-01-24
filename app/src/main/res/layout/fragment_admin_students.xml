@@ -45,7 +45,7 @@
                 android:layout_marginStart="12dp"
                 android:orientation="vertical"
                 app:layout_constraintBottom_toBottomOf="@id/icon_container"
-                app:layout_constraintEnd_toStartOf="@id/btn_add_student"
+                app:layout_constraintEnd_toEndOf="parent"
                 app:layout_constraintStart_toEndOf="@id/icon_container"
                 app:layout_constraintTop_toTopOf="@id/icon_container">
 
@@ -66,20 +66,6 @@
                     android:textSize="10sp"
                     android:letterSpacing="0.1" />
             </LinearLayout>
-
-            <com.google.android.material.floatingactionbutton.FloatingActionButton
-                android:id="@+id/btn_add_student"
-                android:layout_width="40dp"
-                android:layout_height="40dp"
-                android:src="@drawable/ic_person_add"
-                app:backgroundTint="@color/primary"
-                app:elevation="4dp"
-                app:fabCustomSize="40dp"
-                app:layout_constraintBottom_toBottomOf="parent"
-                app:layout_constraintEnd_toEndOf="parent"
-                app:layout_constraintTop_toTopOf="parent"
-                app:maxImageSize="24dp"
-                app:tint="@color/white" />
         </androidx.constraintlayout.widget.ConstraintLayout>
     </com.google.android.material.appbar.AppBarLayout>
 
@@ -133,7 +119,8 @@
                     android:id="@+id/chip_group_filter"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    app:singleSelection="true">
+                    app:singleSelection="true"
+                    app:selectionRequired="true">
 
                     <com.google.android.material.chip.Chip
                         android:id="@+id/chip_all"
@@ -142,9 +129,12 @@
                         android:layout_height="wrap_content"
                         android:checked="true"
                         android:text="Tất cả"
-                        app:chipBackgroundColor="@color/primary"
-                        app:chipStrokeWidth="0dp"
-                        android:textColor="@color/white" />
+                        app:checkedIconVisible="true"
+                        app:checkedIconTint="@color/white"
+                        app:chipBackgroundColor="@color/chip_background_selector"
+                        app:chipStrokeColor="@color/chip_stroke_selector"
+                        app:chipStrokeWidth="1dp"
+                        android:textColor="@color/chip_text_selector" />
 
                     <com.google.android.material.chip.Chip
                         android:id="@+id/chip_active"
@@ -152,10 +142,12 @@
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
                         android:text="Hoạt động"
-                        app:chipBackgroundColor="@color/surface_dark"
-                        app:chipStrokeColor="@color/slate_800"
+                        app:checkedIconVisible="true"
+                        app:checkedIconTint="@color/white"
+                        app:chipBackgroundColor="@color/chip_background_selector"
+                        app:chipStrokeColor="@color/chip_stroke_selector"
                         app:chipStrokeWidth="1dp"
-                        android:textColor="@color/text_secondary" />
+                        android:textColor="@color/chip_text_selector" />
 
                     <com.google.android.material.chip.Chip
                         android:id="@+id/chip_inactive"
@@ -163,21 +155,25 @@
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
                         android:text="Không hoạt động"
-                        app:chipBackgroundColor="@color/surface_dark"
-                        app:chipStrokeColor="@color/slate_800"
+                        app:checkedIconVisible="true"
+                        app:checkedIconTint="@color/white"
+                        app:chipBackgroundColor="@color/chip_background_selector"
+                        app:chipStrokeColor="@color/chip_stroke_selector"
                         app:chipStrokeWidth="1dp"
-                        android:textColor="@color/text_secondary" />
+                        android:textColor="@color/chip_text_selector" />
 
                     <com.google.android.material.chip.Chip
-                        android:id="@+id/chip_premium"
+                        android:id="@+id/chip_locked"
                         style="@style/Widget.Material3.Chip.Filter"
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
-                        android:text="Premium"
-                        app:chipBackgroundColor="@color/surface_dark"
-                        app:chipStrokeColor="@color/slate_800"
+                        android:text="Bị khóa"
+                        app:checkedIconVisible="true"
+                        app:checkedIconTint="@color/white"
+                        app:chipBackgroundColor="@color/chip_background_selector"
+                        app:chipStrokeColor="@color/chip_stroke_selector"
                         app:chipStrokeWidth="1dp"
-                        android:textColor="@color/text_secondary" />
+                        android:textColor="@color/chip_text_selector" />
                 </com.google.android.material.chip.ChipGroup>
             </HorizontalScrollView>
 
@@ -318,12 +314,15 @@
                     android:letterSpacing="0.05" />
 
                 <LinearLayout
+                    android:id="@+id/btn_sort"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
                     android:layout_alignParentEnd="true"
                     android:layout_centerVertical="true"
                     android:gravity="center_vertical"
-                    android:orientation="horizontal">
+                    android:orientation="horizontal"
+                    android:padding="8dp"
+                    android:background="?attr/selectableItemBackgroundBorderless">
 
                     <ImageView
                         android:layout_width="16dp"
@@ -332,6 +331,7 @@
                         app:tint="@color/primary" />
 
                     <TextView
+                        android:id="@+id/tv_sort_label"
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
                         android:layout_marginStart="4dp"
@@ -367,18 +367,5 @@
 
         </LinearLayout>
     </androidx.core.widget.NestedScrollView>
-
-    <!-- Floating Export Button -->
-    <com.google.android.material.floatingactionbutton.ExtendedFloatingActionButton
-        android:id="@+id/fab_export"
-        android:layout_width="wrap_content"
-        android:layout_height="wrap_content"
-        android:layout_gravity="bottom|end"
-        android:layout_margin="16dp"
-        android:text="Xuất Excel"
-        android:textColor="@color/white"
-        app:backgroundTint="@color/primary"
-        app:icon="@drawable/ic_download"
-        app:iconTint="@color/white" />
 
 </androidx.coordinatorlayout.widget.CoordinatorLayout>

@@ -6,6 +6,7 @@ import androidx.room.Room;
 
 import com.example.ailanguagemaster.data.local.AppDatabase;
 import com.example.ailanguagemaster.data.local.ExerciseDao;
+import com.example.ailanguagemaster.data.local.SkillTagDao;
 import com.example.ailanguagemaster.data.local.UserDao;
 import com.example.ailanguagemaster.data.local.UserStatsDao;
 
@@ -25,6 +26,7 @@ public class DatabaseModule {
     @Singleton
     public AppDatabase provideDatabase(@ApplicationContext Context context) {
         return Room.databaseBuilder(context, AppDatabase.class, "ailanguagemaster.db")
+                .addMigrations(AppDatabase.MIGRATION_3_4, AppDatabase.MIGRATION_4_5)
                 .fallbackToDestructiveMigration()
                 .build();
     }
@@ -45,5 +47,11 @@ public class DatabaseModule {
     @Singleton
     public UserDao provideUserDao(AppDatabase database) {
         return database.userDao();
+    }
+
+    @Provides
+    @Singleton
+    public SkillTagDao provideSkillTagDao(AppDatabase database) {
+        return database.skillTagDao();
     }
 }

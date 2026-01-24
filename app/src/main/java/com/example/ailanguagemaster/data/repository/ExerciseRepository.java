@@ -59,4 +59,28 @@ public class ExerciseRepository {
     public ExerciseEntity getExerciseById(String id) {
         return exerciseDao.getExerciseById(id);
     }
+
+    public Task<Void> addExercise(ExerciseEntity exercise) {
+        return firestore.collection("exercises").document(exercise.getId())
+                .set(exercise.toMap())
+                .addOnSuccessListener(aVoid -> {
+                    new Thread(() -> exerciseDao.insertExercise(exercise)).start();
+                });
+    }
+
+    public Task<Void> updateExercise(ExerciseEntity exercise) {
+        return firestore.collection("exercises").document(exercise.getId())
+                .set(exercise.toMap())
+                .addOnSuccessListener(aVoid -> {
+                    new Thread(() -> exerciseDao.updateExercise(exercise)).start();
+                });
+    }
+
+    public Task<Void> deleteExercise(ExerciseEntity exercise) {
+        return firestore.collection("exercises").document(exercise.getId())
+                .delete()
+                .addOnSuccessListener(aVoid -> {
+                    new Thread(() -> exerciseDao.deleteExercise(exercise)).start();
+                });
+    }
 }

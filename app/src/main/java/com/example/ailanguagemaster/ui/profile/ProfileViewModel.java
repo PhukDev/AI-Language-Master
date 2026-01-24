@@ -14,6 +14,7 @@ import dagger.hilt.android.lifecycle.HiltViewModel;
 @HiltViewModel
 public class ProfileViewModel extends ViewModel {
     private final AuthRepository authRepository;
+    private final com.example.ailanguagemaster.data.repository.UserRepository userRepository;
 
     private final MutableLiveData<FirebaseUser> _user = new MutableLiveData<>();
     public LiveData<FirebaseUser> getUser() { return _user; }
@@ -28,8 +29,9 @@ public class ProfileViewModel extends ViewModel {
     public LiveData<Boolean> isLoading() { return _isLoading; }
 
     @Inject
-    public ProfileViewModel(AuthRepository authRepository) {
+    public ProfileViewModel(AuthRepository authRepository, com.example.ailanguagemaster.data.repository.UserRepository userRepository) {
         this.authRepository = authRepository;
+        this.userRepository = userRepository;
         loadUserInfo();
     }
 
@@ -39,12 +41,26 @@ public class ProfileViewModel extends ViewModel {
 
     public void updateProfile(String name) {
         _isLoading.setValue(true);
+        FirebaseUser user = authRepository.getCurrentUser();
+        if (user == null) {
+            _error.setValue("No user logged in");
+            _isLoading.setValue(false);
+            return;
+        }
+
         authRepository.updateProfile(name).addOnCompleteListener(task -> {
-            _isLoading.postValue(false);
             if (task.isSuccessful()) {
-                _isUpdateSuccess.postValue(true);
-                loadUserInfo();
+                userRepository.updateDisplayName(user.getUid(), name).addOnCompleteListener(dbTask -> {
+                    _isLoading.postValue(false);
+                    if (dbTask.isSuccessful()) {
+                        _isUpdateSuccess.postValue(true);
+                        loadUserInfo();
+                    } else {
+                        _error.postValue("Failed to sync with database");
+                    }
+                });
             } else {
+                _isLoading.postValue(false);
                 _error.postValue(task.getException() != null ? task.getException().getMessage() : "Update failed");
             }
         });

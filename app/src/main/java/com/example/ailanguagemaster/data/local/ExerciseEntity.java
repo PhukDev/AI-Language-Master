@@ -3,6 +3,8 @@ package com.example.ailanguagemaster.data.local;
 import androidx.annotation.NonNull;
 import androidx.room.Entity;
 import androidx.room.PrimaryKey;
+import java.util.HashMap;
+import java.util.Map;
 
 @Entity(tableName = "exercises")
 public class ExerciseEntity {
@@ -40,4 +42,15 @@ public class ExerciseEntity {
     public void setSkillTagIds(String skillTagIds) { this.skillTagIds = skillTagIds; }
     public String getQuestionsJson() { return questionsJson; }
     public void setQuestionsJson(String questionsJson) { this.questionsJson = questionsJson; }
+
+    public Map<String, Object> toMap() {
+        Map<String, Object> map = new HashMap<>();
+        map.put("id", id);
+        map.put("title", title);
+        map.put("content", content);
+        map.put("type", type);
+        map.put("skillTagIds", skillTagIds);
+        map.put("questionsJson", questionsJson);
+        return map;
+    }
 }

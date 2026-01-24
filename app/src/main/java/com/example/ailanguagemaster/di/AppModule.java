@@ -8,6 +8,9 @@ import dagger.hilt.InstallIn;
 import dagger.hilt.android.qualifiers.ApplicationContext;
 import dagger.hilt.components.SingletonComponent;
 
+import java.util.concurrent.Executor;
+import java.util.concurrent.Executors;
+
 import javax.inject.Named;
 import javax.inject.Singleton;
 
@@ -26,5 +29,11 @@ public class AppModule {
     @Singleton
     public String provideGeminiApiKey() {
         return com.example.ailanguagemaster.BuildConfig.GEMINI_API_KEY;
+    }
+
+    @Provides
+    @Singleton
+    public Executor provideExecutor() {
+        return Executors.newSingleThreadExecutor();
     }
 }
