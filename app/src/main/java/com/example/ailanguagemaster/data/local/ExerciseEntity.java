@@ -24,6 +24,9 @@ public class ExerciseEntity {
         this.questionsJson = questionsJson;
     }
 
+    // Default constructor for Room
+    public ExerciseEntity() {}
+
     @NonNull
     public String getId() { return id; }
     public void setId(@NonNull String id) { this.id = id; }

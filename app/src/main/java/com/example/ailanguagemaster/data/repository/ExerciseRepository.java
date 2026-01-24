@@ -32,6 +32,30 @@ public class ExerciseRepository {
         return exerciseDao.getExercisesByType(type);
     }
 
+    public androidx.lifecycle.LiveData<List<ExerciseEntity>> getAllExercises() {
+        return exerciseDao.getAllExercises();
+    }
+
+    public void syncAllExercises() {
+        firestore.collection("exercises").get()
+            .addOnSuccessListener(querySnapshot -> {
+                if (!querySnapshot.isEmpty()) {
+                    List<ExerciseEntity> exercises = new java.util.ArrayList<>();
+                    for (com.google.firebase.firestore.DocumentSnapshot doc : querySnapshot.getDocuments()) {
+                        String id = doc.getId();
+                        String title = doc.getString("title");
+                        String content = doc.getString("content");
+                        String type = doc.getString("type");
+                        String skillTagIds = doc.getString("skillTagIds");
+                        String questionsJson = doc.getString("questionsJson");
+                        
+                        exercises.add(new ExerciseEntity(id, title, content, type, skillTagIds, questionsJson));
+                    }
+                    new Thread(() -> exerciseDao.insertExercises(exercises)).start();
+                }
+            });
+    }
+
     public ExerciseEntity getExerciseById(String id) {
         return exerciseDao.getExerciseById(id);
     }

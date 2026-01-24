@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="utf-8"?>
+<menu xmlns:android="http://schemas.android.com/apk/res/android">
+
+    <item
+        android:id="@+id/adminStudentsFragment"
+        android:icon="@drawable/ic_group"
+        android:title="Học viên" />
+
+    <item
+        android:id="@+id/adminExamsFragment"
+        android:icon="@drawable/ic_description"
+        android:title="Đề thi" />
+
+    <item
+        android:id="@+id/adminSkillTagsFragment"
+        android:icon="@drawable/ic_label"
+        android:title="Skill Tags" />
+
+    <item
+        android:id="@+id/adminStatsFragment"
+        android:icon="@drawable/ic_analytics"
+        android:title="Hệ thống" />
+
+</menu>

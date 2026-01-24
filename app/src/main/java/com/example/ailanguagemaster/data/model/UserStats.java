@@ -17,6 +17,8 @@ public class UserStats {
     private int completedToday;
     private long lastActiveTimestamp;
     private int currentStreak;
+    private boolean isSynced;
+    private long lastUpdated;
 
     public UserStats(@NonNull String userId) {
         this.userId = userId;
@@ -27,6 +29,8 @@ public class UserStats {
         this.completedToday = 0;
         this.lastActiveTimestamp = System.currentTimeMillis();
         this.currentStreak = 0;
+        this.isSynced = false;
+        this.lastUpdated = System.currentTimeMillis();
     }
 
     // Default constructor for Room/Firebase
@@ -57,4 +61,10 @@ public class UserStats {
 
     public int getCurrentStreak() { return currentStreak; }
     public void setCurrentStreak(int currentStreak) { this.currentStreak = currentStreak; }
+
+    public boolean isSynced() { return isSynced; }
+    public void setSynced(boolean synced) { isSynced = synced; }
+
+    public long getLastUpdated() { return lastUpdated; }
+    public void setLastUpdated(long lastUpdated) { this.lastUpdated = lastUpdated; }
 }

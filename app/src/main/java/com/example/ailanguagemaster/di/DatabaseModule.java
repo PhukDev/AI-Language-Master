@@ -6,6 +6,7 @@ import androidx.room.Room;
 
 import com.example.ailanguagemaster.data.local.AppDatabase;
 import com.example.ailanguagemaster.data.local.ExerciseDao;
+import com.example.ailanguagemaster.data.local.UserDao;
 import com.example.ailanguagemaster.data.local.UserStatsDao;
 
 import javax.inject.Singleton;
@@ -38,5 +39,11 @@ public class DatabaseModule {
     @Singleton
     public UserStatsDao provideUserStatsDao(AppDatabase database) {
         return database.userStatsDao();
+    }
+
+    @Provides
+    @Singleton
+    public UserDao provideUserDao(AppDatabase database) {
+        return database.userDao();
     }
 }

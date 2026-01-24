@@ -1,0 +1,32 @@
+<?xml version="1.0" encoding="utf-8"?>
+<navigation xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    xmlns:tools="http://schemas.android.com/tools"
+    android:id="@+id/admin_nav_graph"
+    app:startDestination="@id/adminStudentsFragment">
+
+    <fragment
+        android:id="@+id/adminStudentsFragment"
+        android:name="com.example.ailanguagemaster.ui.admin.AdminStudentsFragment"
+        android:label="Quản lý Học viên"
+        tools:layout="@layout/fragment_admin_students" />
+
+    <fragment
+        android:id="@+id/adminExamsFragment"
+        android:name="com.example.ailanguagemaster.ui.admin.AdminExamsFragment"
+        android:label="Quản lý Đề thi"
+        tools:layout="@layout/fragment_admin_exams" />
+
+    <fragment
+        android:id="@+id/adminSkillTagsFragment"
+        android:name="com.example.ailanguagemaster.ui.admin.AdminSkillTagsFragment"
+        android:label="Quản lý Skill Tags"
+        tools:layout="@layout/fragment_admin_skill_tags" />
+
+    <fragment
+        android:id="@+id/adminStatsFragment"
+        android:name="com.example.ailanguagemaster.ui.admin.AdminStatsFragment"
+        android:label="Thống kê Hệ thống"
+        tools:layout="@layout/fragment_admin_stats" />
+
+</navigation>

@@ -16,6 +16,19 @@
         android:supportsRtl="true"
         android:theme="@style/Theme.AILanguageMaster"
         tools:targetApi="31">
+
+        <!-- Disable default WorkManager initialization so Hilt can take over -->
+        <provider
+            android:name="androidx.startup.InitializationProvider"
+            android:authorities="${applicationId}.androidx-startup"
+            android:exported="false"
+            tools:node="merge">
+            <meta-data
+                android:name="androidx.work.WorkManagerInitializer"
+                android:value="androidx.startup"
+                tools:node="remove" />
+        </provider>
+
         <activity
             android:name=".MainActivity"
             android:exported="true"
@@ -27,6 +40,13 @@
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
         </activity>
+
+        <!-- Admin Activity (CMS) -->
+        <activity
+            android:name=".ui.admin.AdminActivity"
+            android:exported="false"
+            android:label="Admin Panel"
+            android:theme="@style/Theme.AILanguageMaster" />
     </application>
 
 </manifest>

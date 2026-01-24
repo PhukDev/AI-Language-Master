@@ -17,6 +17,9 @@ import com.example.ailanguagemaster.databinding.FragmentLoginBinding;
 
 import dagger.hilt.android.AndroidEntryPoint;
 
+import android.content.Intent;
+import com.example.ailanguagemaster.ui.admin.AdminActivity;
+
 @AndroidEntryPoint
 public class LoginFragment extends Fragment {
     private FragmentLoginBinding binding;
@@ -33,6 +36,9 @@ public class LoginFragment extends Fragment {
     public void onViewCreated(@NonNull View view, @Nullable Bundle savedInstanceState) {
         super.onViewCreated(view, savedInstanceState);
         authViewModel = new ViewModelProvider(this).get(AuthViewModel.class);
+
+        // Sync user role if already logged in
+        authViewModel.syncUserRole();
 
         binding.loginButton.setOnClickListener(v -> {
             String email = binding.emailEditText.getText().toString();
@@ -52,22 +58,69 @@ public class LoginFragment extends Fragment {
             Navigation.findNavController(view).navigate(R.id.action_loginFragment_to_placementTestFragment)
         );
 
-        authViewModel.getUser().observe(getViewLifecycleOwner(), user -> {
-            if (user != null) {
-                Navigation.findNavController(view).navigate(R.id.action_loginFragment_to_dashboardFragment);
+        // Observe full user profile for role-based navigation
+        // Observe full user profile for role-based logic
+        authViewModel.getUserProfile().observe(getViewLifecycleOwner(), user -> {
+            if (user != null && !requireActivity().isFinishing()) {
+                // User is logged in
+                showLoggedInState(user);
+            } else {
+                // User is not logged in / logged out
+                showLoginForm();
             }
         });
+        
+        binding.btnContinue.setOnClickListener(v -> {
+            com.example.ailanguagemaster.data.model.User user = authViewModel.getUserProfile().getValue();
+            if (user != null) {
+                navigateBasedOnRole(user);
+            }
+        });
+        
+        binding.btnSwitchAccount.setOnClickListener(v -> {
+            authViewModel.logout();
+            showLoginForm();
+        });
 
+        // Observe errors
         authViewModel.getError().observe(getViewLifecycleOwner(), error -> {
             if (error != null) {
                 Toast.makeText(getContext(), error, Toast.LENGTH_LONG).show();
             }
         });
 
+        // Observe loading state
         authViewModel.isLoading().observe(getViewLifecycleOwner(), isLoading -> {
             binding.loadingSpinner.setVisibility(isLoading ? View.VISIBLE : View.GONE);
             binding.loginButton.setEnabled(!isLoading);
         });
+    }
+
+    private void showLoggedInState(com.example.ailanguagemaster.data.model.User user) {
+        binding.layoutLoginForm.setVisibility(View.GONE);
+        binding.layoutLoggedIn.setVisibility(View.VISIBLE);
+        binding.tvCurrentEmail.setText(user.getEmail());
+    }
+
+    private void showLoginForm() {
+        binding.layoutLoginForm.setVisibility(View.VISIBLE);
+        binding.layoutLoggedIn.setVisibility(View.GONE);
+        binding.emailEditText.setText("");
+        binding.passwordEditText.setText("");
+        binding.loadingSpinner.setVisibility(View.GONE);
+    }
+
+    private void navigateBasedOnRole(com.example.ailanguagemaster.data.model.User user) {
+        if (user.isAdmin()) {
+            // Navigate to AdminActivity and clear stack
+            Intent intent = new Intent(requireContext(), AdminActivity.class);
+            intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TASK);
+            startActivity(intent);
+            requireActivity().finish();
+        } else {
+            // Navigate to regular Dashboard
+            Navigation.findNavController(requireView()).navigate(R.id.action_loginFragment_to_dashboardFragment);
+        }
     }
 
     @Override

@@ -8,6 +8,9 @@ import androidx.room.Update;
 
 import com.example.ailanguagemaster.data.model.UserStats;
 
+import java.util.List;
+import androidx.lifecycle.LiveData;
+
 @Dao
 public interface UserStatsDao {
     @Query("SELECT * FROM user_stats WHERE userId = :userId")
@@ -18,4 +21,7 @@ public interface UserStatsDao {
 
     @Update
     void updateUserStats(UserStats stats);
+
+    @Query("SELECT * FROM user_stats WHERE isSynced = 0")
+    List<UserStats> getUnsyncedStats();
 }

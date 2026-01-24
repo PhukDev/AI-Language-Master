@@ -1,9 +1,15 @@
 package com.example.ailanguagemaster.data.repository;
 
+import android.content.Context;
+
+import androidx.work.Constraints;
+import androidx.work.NetworkType;
+import androidx.work.OneTimeWorkRequest;
+import androidx.work.WorkManager;
+
 import com.example.ailanguagemaster.data.local.UserStatsDao;
 import com.example.ailanguagemaster.data.model.UserStats;
-import com.google.android.gms.tasks.Task;
-import com.google.android.gms.tasks.Tasks;
+import com.example.ailanguagemaster.data.sync.SyncWorker;
 import com.google.firebase.firestore.FirebaseFirestore;
 
 import java.util.concurrent.Executor;
@@ -12,16 +18,20 @@ import java.util.concurrent.Executors;
 import javax.inject.Inject;
 import javax.inject.Singleton;
 
+import dagger.hilt.android.qualifiers.ApplicationContext;
+
 @Singleton
 public class UserStatsRepository {
     private final UserStatsDao userStatsDao;
     private final FirebaseFirestore firestore;
+    private final Context context;
     private final Executor executor = Executors.newSingleThreadExecutor();
 
     @Inject
-    public UserStatsRepository(UserStatsDao userStatsDao, FirebaseFirestore firestore) {
+    public UserStatsRepository(UserStatsDao userStatsDao, FirebaseFirestore firestore, @ApplicationContext Context context) {
         this.userStatsDao = userStatsDao;
         this.firestore = firestore;
+        this.context = context;
     }
 
     public void getUserStats(final String userId, final UserStatsCallback callback) {
@@ -42,6 +52,7 @@ public class UserStatsRepository {
                             UserStats remoteStats = documentSnapshot.toObject(UserStats.class);
                             if (remoteStats != null) {
                                 // Sync to local
+                                remoteStats.setSynced(true);
                                 executor.execute(() -> userStatsDao.insertUserStats(remoteStats));
                                 callback.onSuccess(remoteStats);
                             } else {
@@ -59,11 +70,28 @@ public class UserStatsRepository {
 
     public void updateStats(UserStats stats) {
         executor.execute(() -> {
+            // Mark as needing sync and update timestamp
+            stats.setSynced(false);
+            stats.setLastUpdated(System.currentTimeMillis());
             userStatsDao.updateUserStats(stats);
+
+            // Schedule sync for when network is available
             if (!stats.getUserId().equals("guest")) {
-                firestore.collection("stats").document(stats.getUserId()).set(stats);
+                enqueueSyncWorker();
             }
         });
+    }
+
+    private void enqueueSyncWorker() {
+        Constraints constraints = new Constraints.Builder()
+                .setRequiredNetworkType(NetworkType.CONNECTED)
+                .build();
+
+        OneTimeWorkRequest syncRequest = new OneTimeWorkRequest.Builder(SyncWorker.class)
+                .setConstraints(constraints)
+                .build();
+
+        WorkManager.getInstance(context).enqueue(syncRequest);
     }
 
     public interface UserStatsCallback {

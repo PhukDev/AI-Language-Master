@@ -17,6 +17,9 @@ import com.example.ailanguagemaster.databinding.FragmentRegisterBinding;
 
 import dagger.hilt.android.AndroidEntryPoint;
 
+import android.content.Intent;
+import com.example.ailanguagemaster.ui.admin.AdminActivity;
+
 @AndroidEntryPoint
 public class RegisterFragment extends Fragment {
     private FragmentRegisterBinding binding;
@@ -48,9 +51,19 @@ public class RegisterFragment extends Fragment {
             Navigation.findNavController(view).navigate(R.id.action_registerFragment_to_loginFragment)
         );
 
-        authViewModel.getUser().observe(getViewLifecycleOwner(), user -> {
-            if (user != null) {
-                Navigation.findNavController(view).navigate(R.id.action_loginFragment_to_dashboardFragment);
+        // Observe full user profile for role-based navigation
+        authViewModel.getUserProfile().observe(getViewLifecycleOwner(), user -> {
+            if (user != null && !requireActivity().isFinishing()) {
+                if (user.isAdmin()) {
+                    // Navigate to AdminActivity and clear stack
+                    Intent intent = new Intent(requireContext(), AdminActivity.class);
+                    intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TASK);
+                    startActivity(intent);
+                    requireActivity().finish();
+                } else {
+                    // Navigate to regular Dashboard
+                    Navigation.findNavController(view).navigate(R.id.dashboardFragment);
+                }
             }
         });
 

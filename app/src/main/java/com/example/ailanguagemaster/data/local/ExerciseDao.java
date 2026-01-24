@@ -6,6 +6,7 @@ import androidx.room.OnConflictStrategy;
 import androidx.room.Query;
 
 import java.util.List;
+import androidx.lifecycle.LiveData;
 
 @Dao
 public interface ExerciseDao {
@@ -17,6 +18,9 @@ public interface ExerciseDao {
 
     @Insert(onConflict = OnConflictStrategy.REPLACE)
     void insertExercises(List<ExerciseEntity> exercises);
+
+    @Query("SELECT * FROM exercises")
+    LiveData<List<ExerciseEntity>> getAllExercises();
 
     @Query("DELETE FROM exercises")
     void deleteAll();
