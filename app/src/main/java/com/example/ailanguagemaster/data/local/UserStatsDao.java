@@ -24,4 +24,7 @@ public interface UserStatsDao {
 
     @Query("SELECT * FROM user_stats WHERE isSynced = 0")
     List<UserStats> getUnsyncedStats();
+    
+    @Query("SELECT * FROM user_stats")
+    List<UserStats> getAllUserStats();
 }

@@ -27,6 +27,7 @@ public class User {
     private String status; // "active" or "locked"
     private long createdAt;
     private long lastLoginAt;
+    private boolean hasCompletedPlacementTest;
     
     public User(@NonNull String uid) {
         this.uid = uid;
@@ -34,6 +35,7 @@ public class User {
         this.status = STATUS_ACTIVE;
         this.createdAt = System.currentTimeMillis();
         this.lastLoginAt = System.currentTimeMillis();
+        this.hasCompletedPlacementTest = false;
     }
     
     // Default constructor for Room/Firebase
@@ -61,6 +63,11 @@ public class User {
     
     public long getLastLoginAt() { return lastLoginAt; }
     public void setLastLoginAt(long lastLoginAt) { this.lastLoginAt = lastLoginAt; }
+    
+    public boolean isHasCompletedPlacementTest() { return hasCompletedPlacementTest; }
+    public void setHasCompletedPlacementTest(boolean hasCompletedPlacementTest) { 
+        this.hasCompletedPlacementTest = hasCompletedPlacementTest; 
+    }
     
     // Helper methods
     public boolean isAdmin() {

@@ -63,6 +63,30 @@ public class DashboardFragment extends Fragment {
         );
 
         viewModel.getUserStats().observe(getViewLifecycleOwner(), this::updateStatsUI);
+        
+        viewModel.getRecommendations().observe(getViewLifecycleOwner(), this::updateRecommendationsUI);
+    }
+    
+    private void updateRecommendationsUI(java.util.List<DashboardViewModel.Recommendation> recommendations) {
+        if (recommendations == null || recommendations.isEmpty()) return;
+        
+        // Update first recommendation card
+        if (recommendations.size() >= 1) {
+            DashboardViewModel.Recommendation rec1 = recommendations.get(0);
+            binding.tvRec1Type.setText(rec1.type);
+            binding.tvRec1Title.setText(rec1.title);
+            binding.tvRec1Desc.setText(rec1.description);
+            rec1Action = rec1.action; // Store action for click handler
+        }
+        
+        // Update second recommendation card
+        if (recommendations.size() >= 2) {
+            DashboardViewModel.Recommendation rec2 = recommendations.get(1);
+            binding.tvRec2Type.setText(rec2.type);
+            binding.tvRec2Title.setText(rec2.title);
+            binding.tvRec2Desc.setText(rec2.description);
+            rec2Action = rec2.action; // Store action for click handler
+        }
     }
 
     private void updateStatsUI(UserStats stats) {
@@ -85,19 +109,31 @@ public class DashboardFragment extends Fragment {
             binding.tvDailyGoalDesc.setText("Hoàn thành thêm " + remaining + " bài tập nữa!");
         }
     }
+    
+    // Store current recommendations for click handling
+    private String rec1Action = "writing";
+    private String rec2Action = "reading";
 
     private void setupClickListeners() {
         binding.btnRegisterPrompt.setOnClickListener(v -> 
             Navigation.findNavController(requireView()).navigate(R.id.action_dashboardFragment_to_registerFragment)
         );
 
-        binding.cardRecWriting.setOnClickListener(v -> 
-            Navigation.findNavController(requireView()).navigate(R.id.action_dashboardFragment_to_writingTopicListFragment)
-        );
+        binding.cardRecWriting.setOnClickListener(v -> {
+            if ("reading".equals(rec1Action)) {
+                Navigation.findNavController(requireView()).navigate(R.id.action_dashboardFragment_to_readingTopicListFragment);
+            } else {
+                Navigation.findNavController(requireView()).navigate(R.id.action_dashboardFragment_to_writingTopicListFragment);
+            }
+        });
 
-        binding.cardRecReading.setOnClickListener(v -> 
-            Navigation.findNavController(requireView()).navigate(R.id.action_dashboardFragment_to_readingTopicListFragment)
-        );
+        binding.cardRecReading.setOnClickListener(v -> {
+            if ("writing".equals(rec2Action)) {
+                Navigation.findNavController(requireView()).navigate(R.id.action_dashboardFragment_to_writingTopicListFragment);
+            } else {
+                Navigation.findNavController(requireView()).navigate(R.id.action_dashboardFragment_to_readingTopicListFragment);
+            }
+        });
 
         // Navigate to Profile when clicking on avatar
         binding.ivProfile.setOnClickListener(v -> {
@@ -115,3 +151,4 @@ public class DashboardFragment extends Fragment {
         binding = null;
     }
 }
+

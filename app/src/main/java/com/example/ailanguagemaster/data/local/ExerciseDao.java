@@ -30,6 +30,9 @@ public interface ExerciseDao {
 
     @Query("SELECT * FROM exercises")
     LiveData<List<ExerciseEntity>> getAllExercises();
+    
+    @Query("SELECT * FROM exercises")
+    List<ExerciseEntity> getAllExercisesSync();
 
     @Query("DELETE FROM exercises")
     void deleteAll();

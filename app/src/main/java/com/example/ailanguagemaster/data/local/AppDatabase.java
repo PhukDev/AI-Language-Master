@@ -8,7 +8,7 @@ import androidx.sqlite.db.SupportSQLiteDatabase;
 import com.example.ailanguagemaster.data.model.User;
 import com.example.ailanguagemaster.data.model.UserStats;
 
-@Database(entities = {ExerciseEntity.class, User.class, UserStats.class, SkillTagEntity.class}, version = 5)
+@Database(entities = {ExerciseEntity.class, User.class, UserStats.class, SkillTagEntity.class}, version = 6)
 public abstract class AppDatabase extends RoomDatabase {
     public abstract ExerciseDao exerciseDao();
     public abstract UserDao userDao();
@@ -26,6 +26,13 @@ public abstract class AppDatabase extends RoomDatabase {
         @Override
         public void migrate(SupportSQLiteDatabase database) {
             database.execSQL("CREATE TABLE IF NOT EXISTS `skill_tags` (`id` TEXT NOT NULL, `name` TEXT, `skillType` TEXT, `bktWeight` REAL NOT NULL, `status` TEXT, PRIMARY KEY(`id`))");
+        }
+    };
+
+    public static final Migration MIGRATION_5_6 = new Migration(5, 6) {
+        @Override
+        public void migrate(SupportSQLiteDatabase database) {
+            database.execSQL("ALTER TABLE users ADD COLUMN hasCompletedPlacementTest INTEGER NOT NULL DEFAULT 0");
         }
     };
 }

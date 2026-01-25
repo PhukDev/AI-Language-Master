@@ -35,6 +35,10 @@ public class ExerciseRepository {
     public androidx.lifecycle.LiveData<List<ExerciseEntity>> getAllExercises() {
         return exerciseDao.getAllExercises();
     }
+    
+    public List<ExerciseEntity> getAllExercisesLocal() {
+        return exerciseDao.getAllExercisesSync();
+    }
 
     public void syncAllExercises() {
         firestore.collection("exercises").get()

@@ -12,6 +12,8 @@ import com.example.ailanguagemaster.data.repository.UserStatsRepository;
 
 import java.util.ArrayList;
 import java.util.Calendar;
+import java.util.Collections;
+import java.util.Comparator;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -37,6 +39,9 @@ public class DashboardViewModel extends ViewModel {
 
     private final MutableLiveData<Map<String, String>> _skillLabels = new MutableLiveData<>(new HashMap<>());
     public LiveData<Map<String, String>> getSkillLabels() { return _skillLabels; }
+    
+    private final MutableLiveData<List<Recommendation>> _recommendations = new MutableLiveData<>(new ArrayList<>());
+    public LiveData<List<Recommendation>> getRecommendations() { return _recommendations; }
 
     @Inject
     public DashboardViewModel(MasteryRepository masteryRepository, 
@@ -66,7 +71,11 @@ public class DashboardViewModel extends ViewModel {
                     .addOnSuccessListener(queryDocumentSnapshots -> {
                         List<Mastery> list = queryDocumentSnapshots.toObjects(Mastery.class);
                         _masteryList.setValue(list);
+                        generateRecommendations(list);
                     });
+        } else {
+            // Guest mode - show default recommendations
+            generateDefaultRecommendations();
         }
 
         // Load Stats
@@ -82,4 +91,84 @@ public class DashboardViewModel extends ViewModel {
         labels.put("vocabulary", "Vocab");
         _skillLabels.setValue(labels);
     }
+    
+    private void generateRecommendations(List<Mastery> masteryList) {
+        List<Recommendation> recommendations = new ArrayList<>();
+        
+        if (masteryList == null || masteryList.isEmpty()) {
+            generateDefaultRecommendations();
+            return;
+        }
+        
+        // Sort by probability (ascending) to find weakest skills
+        List<Mastery> sorted = new ArrayList<>(masteryList);
+        Collections.sort(sorted, Comparator.comparingDouble(Mastery::getProbability));
+        
+        // Generate recommendations for top 2 weakest skills
+        int count = Math.min(2, sorted.size());
+        for (int i = 0; i < count; i++) {
+            Mastery m = sorted.get(i);
+            String skillId = m.getSkillTagId().toLowerCase();
+            int percent = (int) (m.getProbability() * 100);
+            
+            if (skillId.contains("reading")) {
+                recommendations.add(new Recommendation(
+                    "READING",
+                    "Cải thiện kỹ năng đọc hiểu",
+                    "Mastery: " + percent + "% - Cần luyện tập thêm",
+                    "reading"
+                ));
+            } else if (skillId.contains("writing")) {
+                recommendations.add(new Recommendation(
+                    "WRITING", 
+                    "Nâng cao kỹ năng viết",
+                    "Mastery: " + percent + "% - Cần luyện tập thêm",
+                    "writing"
+                ));
+            } else if (skillId.contains("grammar")) {
+                recommendations.add(new Recommendation(
+                    "GRAMMAR",
+                    "Củng cố ngữ pháp",
+                    "Mastery: " + percent + "% - Cần ôn tập",
+                    "reading"
+                ));
+            } else if (skillId.contains("vocab")) {
+                recommendations.add(new Recommendation(
+                    "VOCABULARY",
+                    "Mở rộng vốn từ vựng",
+                    "Mastery: " + percent + "% - Cần học thêm",
+                    "reading"
+                ));
+            }
+        }
+        
+        if (recommendations.isEmpty()) {
+            generateDefaultRecommendations();
+        } else {
+            _recommendations.setValue(recommendations);
+        }
+    }
+    
+    private void generateDefaultRecommendations() {
+        List<Recommendation> defaults = new ArrayList<>();
+        defaults.add(new Recommendation("READING", "Luyện tập Reading cơ bản", "Bắt đầu với bài đọc dễ", "reading"));
+        defaults.add(new Recommendation("WRITING", "Thử sức với Writing", "Viết đoạn văn ngắn", "writing"));
+        _recommendations.setValue(defaults);
+    }
+    
+    // Recommendation data class
+    public static class Recommendation {
+        public final String type;
+        public final String title;
+        public final String description;
+        public final String action; // "reading" or "writing"
+        
+        public Recommendation(String type, String title, String description, String action) {
+            this.type = type;
+            this.title = title;
+            this.description = description;
+            this.action = action;
+        }
+    }
 }
+

@@ -77,17 +77,35 @@
                         android:background="@drawable/bg_option_selector"
                         android:button="@null"
                         android:padding="16dp"
-                        android:text="Reading (Đọc)"
                         android:textColor="@color/white" />
 
                     <com.google.android.material.radiobutton.MaterialRadioButton
                         android:id="@+id/opt_2"
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
+                        android:layout_marginBottom="12dp"
                         android:background="@drawable/bg_option_selector"
                         android:button="@null"
                         android:padding="16dp"
-                        android:text="Writing (Viết)"
+                        android:textColor="@color/white" />
+
+                    <com.google.android.material.radiobutton.MaterialRadioButton
+                        android:id="@+id/opt_3"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginBottom="12dp"
+                        android:background="@drawable/bg_option_selector"
+                        android:button="@null"
+                        android:padding="16dp"
+                        android:textColor="@color/white" />
+
+                    <com.google.android.material.radiobutton.MaterialRadioButton
+                        android:id="@+id/opt_4"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:background="@drawable/bg_option_selector"
+                        android:button="@null"
+                        android:padding="16dp"
                         android:textColor="@color/white" />
                 </RadioGroup>
 

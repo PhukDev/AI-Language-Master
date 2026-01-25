@@ -301,6 +301,30 @@ public class UserRepository {
             });
     }
 
+    /**
+     * Mark placement test as completed for a user.
+     * Updates both Firestore and local Room.
+     */
+    public void markPlacementTestCompleted(String uid) {
+        firestore.collection(COLLECTION_USERS).document(uid)
+            .update("hasCompletedPlacementTest", true)
+            .addOnSuccessListener(aVoid -> {
+                Log.d(TAG, "Placement test marked as completed in Firestore");
+            })
+            .addOnFailureListener(e -> Log.e(TAG, "Failed to update placement test status in Firestore", e));
+        
+        executor.execute(() -> {
+            User user = userDao.getUserById(uid);
+            if (user != null) {
+                user.setHasCompletedPlacementTest(true);
+                userDao.updateUser(user);
+            }
+            if (cachedUser != null && cachedUser.getUid().equals(uid)) {
+                cachedUser.setHasCompletedPlacementTest(true);
+            }
+        });
+    }
+
     public interface AdminCheckCallback {
         void onResult(boolean isAdmin);
     }

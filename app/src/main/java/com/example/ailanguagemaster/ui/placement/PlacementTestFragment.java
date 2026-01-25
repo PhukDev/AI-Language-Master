@@ -149,19 +149,18 @@ public class PlacementTestFragment extends Fragment {
 
     private void showResultDialog(PlacementTestViewModel.TestResult result) {
         String message = String.format(
-                "Your Results:\n\n" +
-                "Reading: %.0f%%\n" +
-                "Writing: %.0f%%\n" +
-                "Overall: %.0f%%\n\n" +
-                "Level: %s\n\n" +
-                "Your learning path has been personalized!",
+                "📖 Reading: %.0f%%\n" +
+                "✍️ Writing: %.0f%%\n" +
+                "📊 Tổng điểm: %.0f%%\n\n" +
+                "🎯 Trình độ: %s\n\n" +
+                "Lộ trình học tập đã được cá nhân hóa cho bạn!",
                 result.readingScore, result.writingScore, result.overallScore, result.level
         );
 
-        new androidx.appcompat.app.AlertDialog.Builder(requireContext())
-                .setTitle("Placement Test Complete!")
+        new com.google.android.material.dialog.MaterialAlertDialogBuilder(requireContext(), R.style.CustomAlertDialog)
+                .setTitle("🎉 Hoàn thành bài đánh giá!")
                 .setMessage(message)
-                .setPositiveButton("Start Learning", (dialog, which) -> {
+                .setPositiveButton("Bắt đầu học", (dialog, which) -> {
                     Navigation.findNavController(requireView())
                             .navigate(R.id.action_placementTestFragment_to_dashboardFragment);
                 })

@@ -8,6 +8,7 @@ import com.example.ailanguagemaster.data.model.Mastery;
 import com.example.ailanguagemaster.data.model.UserStats;
 import com.example.ailanguagemaster.data.repository.AuthRepository;
 import com.example.ailanguagemaster.data.repository.MasteryRepository;
+import com.example.ailanguagemaster.data.repository.UserRepository;
 import com.example.ailanguagemaster.data.repository.UserStatsRepository;
 import com.example.ailanguagemaster.domain.usecase.EvaluateWritingUseCase;
 import com.google.ai.client.generativeai.type.GenerateContentResponse;
@@ -32,6 +33,7 @@ public class PlacementTestViewModel extends ViewModel {
     private final MasteryRepository masteryRepository;
     private final UserStatsRepository userStatsRepository;
     private final AuthRepository authRepository;
+    private final UserRepository userRepository;
     private final Executor executor = Executors.newSingleThreadExecutor();
 
     private final List<PlacementQuestion> questions = new ArrayList<>();
@@ -58,11 +60,13 @@ public class PlacementTestViewModel extends ViewModel {
             EvaluateWritingUseCase evaluateWritingUseCase,
             MasteryRepository masteryRepository,
             UserStatsRepository userStatsRepository,
-            AuthRepository authRepository) {
+            AuthRepository authRepository,
+            UserRepository userRepository) {
         this.evaluateWritingUseCase = evaluateWritingUseCase;
         this.masteryRepository = masteryRepository;
         this.userStatsRepository = userStatsRepository;
         this.authRepository = authRepository;
+        this.userRepository = userRepository;
         initializeQuestions();
         _currentQuestion.setValue(questions.get(0));
     }
@@ -260,6 +264,9 @@ public class PlacementTestViewModel extends ViewModel {
         
         // Initialize UserStats
         initializeUserStats(userId, overallScore);
+        
+        // Mark placement test as completed
+        markPlacementTestCompleted(userId);
 
         _isLoading.postValue(false);
         _testResult.postValue(result);
@@ -280,6 +287,15 @@ public class PlacementTestViewModel extends ViewModel {
             stats.setCompletedToday(1);
             stats.setLastActiveTimestamp(System.currentTimeMillis());
             userStatsRepository.updateStats(stats);
+        });
+    }
+    
+    private void markPlacementTestCompleted(String userId) {
+        if (userId == null || userId.equals("guest")) {
+            return; // Don't save for guest users
+        }
+        executor.execute(() -> {
+            userRepository.markPlacementTestCompleted(userId);
         });
     }
 

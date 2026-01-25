@@ -93,8 +93,59 @@ public class UserStatsRepository {
 
         WorkManager.getInstance(context).enqueue(syncRequest);
     }
+    
+    /**
+     * Get aggregate statistics across all users.
+     */
+    public void getAggregateStats(AggregateStatsCallback callback) {
+        executor.execute(() -> {
+            java.util.List<UserStats> allStats = userStatsDao.getAllUserStats();
+            int totalAccuracy = 0;
+            int activeToday = 0;
+            int count = 0;
+            
+            long todayStart = getTodayStartMillis();
+            
+            for (UserStats stats : allStats) {
+                if (stats.getAccuracy() > 0) {
+                    totalAccuracy += stats.getAccuracy();
+                    count++;
+                }
+                if (stats.getLastActiveTimestamp() >= todayStart) {
+                    activeToday++;
+                }
+            }
+            
+            int avgAccuracy = count > 0 ? totalAccuracy / count : 0;
+            callback.onResult(new AggregateStats(avgAccuracy, activeToday));
+        });
+    }
+    
+    private long getTodayStartMillis() {
+        java.util.Calendar cal = java.util.Calendar.getInstance();
+        cal.set(java.util.Calendar.HOUR_OF_DAY, 0);
+        cal.set(java.util.Calendar.MINUTE, 0);
+        cal.set(java.util.Calendar.SECOND, 0);
+        cal.set(java.util.Calendar.MILLISECOND, 0);
+        return cal.getTimeInMillis();
+    }
 
     public interface UserStatsCallback {
         void onSuccess(UserStats stats);
     }
+    
+    public interface AggregateStatsCallback {
+        void onResult(AggregateStats stats);
+    }
+    
+    public static class AggregateStats {
+        public final int avgAccuracy;
+        public final int activeToday;
+        
+        public AggregateStats(int avgAccuracy, int activeToday) {
+            this.avgAccuracy = avgAccuracy;
+            this.activeToday = activeToday;
+        }
+    }
 }
+

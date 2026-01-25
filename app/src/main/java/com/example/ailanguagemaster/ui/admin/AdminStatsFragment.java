@@ -36,10 +36,17 @@ public class AdminStatsFragment extends Fragment {
         
         viewModel.getStats().observe(getViewLifecycleOwner(), stats -> {
             if (stats != null) {
+                // Total Users
                 binding.tvTotalUsers.setText(String.format("%,d", stats.totalUsers));
-                // Bind other stats if/when available
-                // binding.tvCompletionRate.setText(stats.completionRate);
-                // binding.tvAvgLevel.setText(stats.avgLevel);
+                
+                // Total Exercises (shown as "Hoàn thành bài")
+                binding.tvCompletionRate.setText(String.valueOf(stats.totalExercises));
+                
+                // Average Accuracy (shown as "Trình độ TB")
+                binding.tvAvgLevel.setText(stats.avgAccuracy + "%");
+                
+                // Active Today (shown as "AI Feedback")
+                binding.tvAiFeedback.setText(String.valueOf(stats.activeToday));
             }
         });
     }
@@ -50,3 +57,4 @@ public class AdminStatsFragment extends Fragment {
         binding = null;
     }
 }
+

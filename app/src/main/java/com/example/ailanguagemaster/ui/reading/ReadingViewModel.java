@@ -4,11 +4,14 @@ import androidx.lifecycle.LiveData;
 import androidx.lifecycle.MutableLiveData;
 import androidx.lifecycle.ViewModel;
 import com.example.ailanguagemaster.data.local.ExerciseEntity;
+import com.example.ailanguagemaster.data.model.Mastery;
 import com.example.ailanguagemaster.data.repository.AuthRepository;
 import com.example.ailanguagemaster.data.repository.ExerciseRepository;
+import com.example.ailanguagemaster.data.repository.MasteryRepository;
 import com.example.ailanguagemaster.data.repository.UserStatsRepository;
 import com.example.ailanguagemaster.data.model.UserStats;
 import com.example.ailanguagemaster.domain.usecase.ReadingAssistantUseCase;
+import com.example.ailanguagemaster.domain.usecase.UpdateMasteryUseCase;
 import com.google.ai.client.generativeai.type.GenerateContentResponse;
 import com.google.common.util.concurrent.FutureCallback;
 import com.google.common.util.concurrent.Futures;
@@ -29,6 +32,8 @@ public class ReadingViewModel extends ViewModel {
     private final ExerciseRepository exerciseRepository;
     private final UserStatsRepository userStatsRepository;
     private final AuthRepository authRepository;
+    private final MasteryRepository masteryRepository;
+    private final UpdateMasteryUseCase updateMasteryUseCase;
     private final Executor executor = Executors.newSingleThreadExecutor();
 
     private final MutableLiveData<List<ExerciseEntity>> _exercises = new MutableLiveData<>();
@@ -52,11 +57,15 @@ public class ReadingViewModel extends ViewModel {
     public ReadingViewModel(ReadingAssistantUseCase readingAssistantUseCase, 
                           ExerciseRepository exerciseRepository,
                           UserStatsRepository userStatsRepository,
-                          AuthRepository authRepository) {
+                          AuthRepository authRepository,
+                          MasteryRepository masteryRepository,
+                          UpdateMasteryUseCase updateMasteryUseCase) {
         this.readingAssistantUseCase = readingAssistantUseCase;
         this.exerciseRepository = exerciseRepository;
         this.userStatsRepository = userStatsRepository;
         this.authRepository = authRepository;
+        this.masteryRepository = masteryRepository;
+        this.updateMasteryUseCase = updateMasteryUseCase;
         loadExercises();
     }
 
@@ -125,6 +134,8 @@ public class ReadingViewModel extends ViewModel {
 
     public void completeExercise(double scorePercent) {
         String userId = authRepository.getCurrentUser() != null ? authRepository.getCurrentUser().getUid() : "guest";
+        
+        // Update user stats
         userStatsRepository.getUserStats(userId, stats -> {
             stats.setTotalExercises(stats.getTotalExercises() + 1);
             stats.setCompletedToday(stats.getCompletedToday() + 1);
@@ -137,5 +148,31 @@ public class ReadingViewModel extends ViewModel {
             stats.setLastActiveTimestamp(System.currentTimeMillis());
             userStatsRepository.updateStats(stats);
         });
+        
+        // Update BKT mastery for reading skill
+        if (!userId.equals("guest")) {
+            boolean isCorrect = scorePercent >= 70.0; // Consider 70%+ as "correct"
+            updateReadingMastery(userId, isCorrect);
+        }
+    }
+    
+    private void updateReadingMastery(String userId, boolean isCorrect) {
+        masteryRepository.getMasteryByUserId(userId)
+            .addOnSuccessListener(querySnapshot -> {
+                Mastery readingMastery = null;
+                for (Mastery m : querySnapshot.toObjects(Mastery.class)) {
+                    if ("reading".equals(m.getSkillTagId()) || "READING".equals(m.getSkillTagId())) {
+                        readingMastery = m;
+                        break;
+                    }
+                }
+                
+                if (readingMastery == null) {
+                    // Initialize if not exists
+                    readingMastery = new Mastery(userId, "reading", 0.3, com.google.firebase.Timestamp.now());
+                }
+                
+                updateMasteryUseCase.execute(readingMastery, isCorrect);
+            });
     }
 }

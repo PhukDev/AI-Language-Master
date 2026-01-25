@@ -118,8 +118,14 @@ public class LoginFragment extends Fragment {
             startActivity(intent);
             requireActivity().finish();
         } else {
-            // Navigate to regular Dashboard
-            Navigation.findNavController(requireView()).navigate(R.id.action_loginFragment_to_dashboardFragment);
+            // Check if user has completed placement test
+            if (user.isHasCompletedPlacementTest()) {
+                // Navigate to Dashboard
+                Navigation.findNavController(requireView()).navigate(R.id.action_loginFragment_to_dashboardFragment);
+            } else {
+                // Navigate to Placement Test
+                Navigation.findNavController(requireView()).navigate(R.id.action_loginFragment_to_placementTestFragment);
+            }
         }
     }
 
