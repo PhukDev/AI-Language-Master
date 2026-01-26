@@ -1,5 +1,8 @@
 package com.example.ailanguagemaster.ui.profile;
 
+import android.graphics.Bitmap;
+import android.graphics.BitmapFactory;
+import android.net.Uri;
 import android.os.Bundle;
 import android.view.LayoutInflater;
 import android.view.View;
@@ -7,6 +10,8 @@ import android.view.ViewGroup;
 import android.widget.ArrayAdapter;
 import android.widget.Toast;
 
+import androidx.activity.result.ActivityResultLauncher;
+import androidx.activity.result.contract.ActivityResultContracts;
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 import androidx.fragment.app.Fragment;
@@ -17,12 +22,24 @@ import com.example.ailanguagemaster.R;
 import com.example.ailanguagemaster.databinding.FragmentProfileBinding;
 import com.google.firebase.auth.FirebaseUser;
 
+import java.io.File;
+
 import dagger.hilt.android.AndroidEntryPoint;
 
 @AndroidEntryPoint
 public class ProfileFragment extends Fragment {
     private FragmentProfileBinding binding;
     private ProfileViewModel viewModel;
+    
+    // Image picker launcher
+    private final ActivityResultLauncher<String> pickImage = registerForActivityResult(
+            new ActivityResultContracts.GetContent(),
+            uri -> {
+                if (uri != null) {
+                    viewModel.uploadProfileImage(uri);
+                }
+            }
+    );
 
     @Nullable
     @Override
@@ -65,8 +82,12 @@ public class ProfileFragment extends Fragment {
 
         viewModel.isLoading().observe(getViewLifecycleOwner(), isLoading -> {
             binding.btnSave.setEnabled(!isLoading);
+            binding.fabChangePhoto.setEnabled(!isLoading);
             binding.btnSave.setText(isLoading ? "Đang lưu..." : "Lưu thay đổi");
         });
+        
+        // Observe profile image changes
+        viewModel.getProfileImagePath().observe(getViewLifecycleOwner(), this::loadProfileImage);
     }
 
     private void updateUserInfo(FirebaseUser user) {
@@ -77,11 +98,21 @@ public class ProfileFragment extends Fragment {
 
         binding.etName.setText(user.getDisplayName());
         binding.etEmail.setText(user.getEmail());
-
-        // Load profile photo if available
-        if (user.getPhotoUrl() != null) {
-            // For now, use Glide or Picasso if available, otherwise use default
-            // Glide.with(this).load(user.getPhotoUrl()).into(binding.ivProfileLarge);
+    }
+    
+    private void loadProfileImage(String imagePath) {
+        if (imagePath == null || imagePath.isEmpty()) return;
+        
+        try {
+            File imageFile = new File(imagePath);
+            if (imageFile.exists()) {
+                Bitmap bitmap = BitmapFactory.decodeFile(imagePath);
+                if (bitmap != null) {
+                    binding.ivProfileLarge.setImageBitmap(bitmap);
+                }
+            }
+        } catch (Exception e) {
+            e.printStackTrace();
         }
     }
 
@@ -104,9 +135,11 @@ public class ProfileFragment extends Fragment {
             Navigation.findNavController(requireView()).navigate(R.id.loginFragment);
         });
 
-        binding.fabChangePhoto.setOnClickListener(v -> 
-            Toast.makeText(requireContext(), "Tính năng đổi ảnh sẽ được cập nhật sau.", Toast.LENGTH_SHORT).show()
-        );
+        // Open image picker when clicking change photo button
+        binding.fabChangePhoto.setOnClickListener(v -> pickImage.launch("image/*"));
+        
+        // Also allow clicking on the profile image itself
+        binding.ivProfileLarge.setOnClickListener(v -> pickImage.launch("image/*"));
     }
 
     @Override
@@ -115,3 +148,4 @@ public class ProfileFragment extends Fragment {
         binding = null;
     }
 }
+

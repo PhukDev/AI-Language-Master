@@ -58,6 +58,10 @@ public class LoginFragment extends Fragment {
             Navigation.findNavController(view).navigate(R.id.action_loginFragment_to_placementTestFragment)
         );
 
+        binding.tvForgotPassword.setOnClickListener(v -> 
+            Navigation.findNavController(view).navigate(R.id.action_loginFragment_to_forgotPasswordFragment)
+        );
+
         // Observe full user profile for role-based navigation
         // Observe full user profile for role-based logic
         authViewModel.getUserProfile().observe(getViewLifecycleOwner(), user -> {

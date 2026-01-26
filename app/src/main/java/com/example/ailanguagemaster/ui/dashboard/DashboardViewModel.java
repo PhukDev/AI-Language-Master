@@ -9,6 +9,12 @@ import com.example.ailanguagemaster.data.model.UserStats;
 import com.example.ailanguagemaster.data.repository.AuthRepository;
 import com.example.ailanguagemaster.data.repository.MasteryRepository;
 import com.example.ailanguagemaster.data.repository.UserStatsRepository;
+import com.example.ailanguagemaster.util.ProfileImageHelper;
+import com.google.firebase.firestore.FirebaseFirestore;
+
+import java.io.File;
+import java.util.concurrent.Executor;
+import java.util.concurrent.Executors;
 
 import java.util.ArrayList;
 import java.util.Calendar;
@@ -27,6 +33,9 @@ public class DashboardViewModel extends ViewModel {
     private final MasteryRepository masteryRepository;
     private final UserStatsRepository userStatsRepository;
     private final AuthRepository authRepository;
+    private final ProfileImageHelper profileImageHelper;
+    private final FirebaseFirestore firestore;
+    private final Executor executor = Executors.newSingleThreadExecutor();
 
     private final MutableLiveData<List<Mastery>> _masteryList = new MutableLiveData<>(new ArrayList<>());
     public LiveData<List<Mastery>> getMasteryList() { return _masteryList; }
@@ -42,17 +51,53 @@ public class DashboardViewModel extends ViewModel {
     
     private final MutableLiveData<List<Recommendation>> _recommendations = new MutableLiveData<>(new ArrayList<>());
     public LiveData<List<Recommendation>> getRecommendations() { return _recommendations; }
+    
+    private final MutableLiveData<String> _profileImagePath = new MutableLiveData<>();
+    public LiveData<String> getProfileImagePath() { return _profileImagePath; }
 
     @Inject
     public DashboardViewModel(MasteryRepository masteryRepository, 
                             UserStatsRepository userStatsRepository,
-                            AuthRepository authRepository) {
+                            AuthRepository authRepository,
+                            ProfileImageHelper profileImageHelper) {
         this.masteryRepository = masteryRepository;
         this.userStatsRepository = userStatsRepository;
         this.authRepository = authRepository;
+        this.profileImageHelper = profileImageHelper;
+        this.firestore = FirebaseFirestore.getInstance();
         
         updateGreeting();
         loadData();
+        loadProfileImage();
+    }
+
+    private void loadProfileImage() {
+        if (authRepository.getCurrentUser() == null) return;
+        
+        String userId = authRepository.getCurrentUser().getUid();
+        
+        // Try local first
+        File localImage = profileImageHelper.getProfileImageFile(userId);
+        if (localImage != null) {
+            _profileImagePath.setValue(localImage.getAbsolutePath());
+            return;
+        }
+        
+        // Fallback to Firestore
+        firestore.collection("users").document(userId).get()
+            .addOnSuccessListener(doc -> {
+                if (doc.exists() && doc.contains("profileImageBase64")) {
+                    String base64 = doc.getString("profileImageBase64");
+                    if (base64 != null && !base64.isEmpty()) {
+                        executor.execute(() -> {
+                            String path = profileImageHelper.base64ToImage(base64, userId);
+                            if (path != null) {
+                                _profileImagePath.postValue(path);
+                            }
+                        });
+                    }
+                }
+            });
     }
 
     private void updateGreeting() {

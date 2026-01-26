@@ -73,6 +73,10 @@ public class AuthViewModel extends ViewModel {
                 });
     }
 
+    public com.google.android.gms.tasks.Task<Void> sendPasswordResetEmail(String email) {
+        return authRepository.sendPasswordResetEmail(email);
+    }
+
     public void register(String email, String password) {
         _isLoading.setValue(true);
         authRepository.register(email, password)

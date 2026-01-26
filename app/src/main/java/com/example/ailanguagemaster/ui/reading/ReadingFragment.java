@@ -4,6 +4,10 @@ import android.os.Bundle;
 import android.view.LayoutInflater;
 import android.view.View;
 import android.view.ViewGroup;
+import android.widget.RadioButton;
+import android.widget.RadioGroup;
+import android.widget.TextView;
+import android.widget.Toast;
 
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
@@ -11,8 +15,15 @@ import androidx.fragment.app.Fragment;
 import androidx.lifecycle.ViewModelProvider;
 import androidx.navigation.Navigation;
 
+import com.example.ailanguagemaster.R;
 import com.example.ailanguagemaster.data.local.ExerciseEntity;
+import com.example.ailanguagemaster.data.model.Question;
 import com.example.ailanguagemaster.databinding.FragmentReadingBinding;
+import com.google.android.material.button.MaterialButton;
+
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
 
 import dagger.hilt.android.AndroidEntryPoint;
 
@@ -20,6 +31,10 @@ import dagger.hilt.android.AndroidEntryPoint;
 public class ReadingFragment extends Fragment {
     private FragmentReadingBinding binding;
     private ReadingViewModel viewModel;
+    
+    // Track user answers: questionIndex -> selectedOptionLetter (A, B, C, D)
+    private final Map<Integer, String> userAnswers = new HashMap<>();
+    private List<Question> currentQuestions;
 
     @Nullable
     @Override
@@ -71,10 +86,12 @@ public class ReadingFragment extends Fragment {
         binding.btnExplain.setOnClickListener(v -> {
             ExerciseEntity current = viewModel.getCurrentExercise().getValue();
             if (current != null) {
-                // For now, explain the first question logic or a general explanation
                 viewModel.explainAnswer(current.getContent(), "General Passage Analysis", "Multiple questions");
             }
         });
+        
+        // Submit button click handler
+        binding.btnSubmit.setOnClickListener(v -> submitAnswers());
 
         binding.btnCloseAi.setOnClickListener(v -> {
             binding.aiAssistantCard.setVisibility(View.GONE);
@@ -100,40 +117,49 @@ public class ReadingFragment extends Fragment {
             }
         });
 
-        viewModel.getQuestions().observe(getViewLifecycleOwner(), this::displayQuestions);
+        viewModel.getQuestions().observe(getViewLifecycleOwner(), questions -> {
+            currentQuestions = questions;
+            userAnswers.clear();
+            displayQuestions(questions);
+        });
     }
 
-    private void displayQuestions(java.util.List<com.example.ailanguagemaster.data.model.Question> questions) {
+    private void displayQuestions(List<Question> questions) {
         binding.questionsContainer.removeAllViews();
-        if (questions == null || questions.isEmpty()) return;
+        if (questions == null || questions.isEmpty()) {
+            binding.btnSubmit.setVisibility(View.GONE);
+            return;
+        }
+        
+        binding.btnSubmit.setVisibility(View.VISIBLE);
 
         LayoutInflater inflater = LayoutInflater.from(getContext());
         for (int i = 0; i < questions.size(); i++) {
-            com.example.ailanguagemaster.data.model.Question question = questions.get(i);
-            View questionView = inflater.inflate(com.example.ailanguagemaster.R.layout.item_reading_question, binding.questionsContainer, false);
+            Question question = questions.get(i);
+            View questionView = inflater.inflate(R.layout.item_reading_question, binding.questionsContainer, false);
 
-            android.widget.TextView tvNumber = questionView.findViewById(com.example.ailanguagemaster.R.id.tv_question_number);
-            android.widget.TextView tvText = questionView.findViewById(com.example.ailanguagemaster.R.id.tv_question_text);
-            android.widget.RadioGroup rgOptions = questionView.findViewById(com.example.ailanguagemaster.R.id.rg_options);
-            android.widget.TextView tvExplanation = questionView.findViewById(com.example.ailanguagemaster.R.id.tv_explanation);
-            com.google.android.material.button.MaterialButton btnAiExplain = questionView.findViewById(com.example.ailanguagemaster.R.id.btn_ai_explain);
+            TextView tvNumber = questionView.findViewById(R.id.tv_question_number);
+            TextView tvText = questionView.findViewById(R.id.tv_question_text);
+            RadioGroup rgOptions = questionView.findViewById(R.id.rg_options);
+            TextView tvExplanation = questionView.findViewById(R.id.tv_explanation);
+            MaterialButton btnAiExplain = questionView.findViewById(R.id.btn_ai_explain);
 
-            tvNumber.setText("QUESTION " + (i + 1) + " OF " + questions.size());
+            tvNumber.setText("CÂU HỎI " + (i + 1) + " / " + questions.size());
             tvText.setText(question.getText());
 
-            java.util.List<String> options = question.getOptions();
+            List<String> options = question.getOptions();
             int[] rbIds = {
-                com.example.ailanguagemaster.R.id.rb_option_a,
-                com.example.ailanguagemaster.R.id.rb_option_b,
-                com.example.ailanguagemaster.R.id.rb_option_c,
-                com.example.ailanguagemaster.R.id.rb_option_d
+                R.id.rb_option_a,
+                R.id.rb_option_b,
+                R.id.rb_option_c,
+                R.id.rb_option_d
             };
 
-            // Store selected answer for AI explanation
+            final int questionIndex = i;
             final String[] selectedAnswer = {""};
 
             for (int j = 0; j < rbIds.length; j++) {
-                android.widget.RadioButton rb = questionView.findViewById(rbIds[j]);
+                RadioButton rb = questionView.findViewById(rbIds[j]);
                 if (options != null && j < options.size()) {
                     rb.setVisibility(View.VISIBLE);
                     rb.setText(options.get(j));
@@ -142,24 +168,29 @@ public class ReadingFragment extends Fragment {
                     
                     final int optionIndex = j;
                     rb.setOnClickListener(v -> {
-                        // Handle answer selection
                         String selectedLetter = String.valueOf((char)('A' + optionIndex));
                         selectedAnswer[0] = options.get(optionIndex);
+                        
+                        // Store answer for scoring
+                        userAnswers.put(questionIndex, selectedLetter);
+                        
+                        // Immediate feedback
                         boolean isCorrect = question.getCorrectAnswer().equalsIgnoreCase(selectedLetter);
                         
                         tvExplanation.setVisibility(View.VISIBLE);
                         btnAiExplain.setVisibility(View.VISIBLE);
                         
                         if (isCorrect) {
-                            tvExplanation.setText("✓ Correct! The answer is " + question.getCorrectAnswer());
-                            tvExplanation.setTextColor(getResources().getColor(com.example.ailanguagemaster.R.color.accent_emerald, null));
+                            tvExplanation.setText("✓ Chính xác! Đáp án là " + question.getCorrectAnswer());
+                            tvExplanation.setTextColor(getResources().getColor(R.color.accent_emerald, null));
                         } else {
-                            tvExplanation.setText("✗ Incorrect. The correct answer is " + question.getCorrectAnswer());
-                            tvExplanation.setTextColor(getResources().getColor(com.example.ailanguagemaster.R.color.accent_orange, null));
+                            tvExplanation.setText("✗ Sai. Đáp án đúng là " + question.getCorrectAnswer());
+                            tvExplanation.setTextColor(getResources().getColor(R.color.accent_orange, null));
                         }
                         
                         rb.setChecked(true);
                         
+                        // Disable other options after selection
                         for (int k = 0; k < rgOptions.getChildCount(); k++) {
                             rgOptions.getChildAt(k).setEnabled(false);
                         }
@@ -169,9 +200,8 @@ public class ReadingFragment extends Fragment {
                 }
             }
 
-            // AI Explain button for this specific question
             btnAiExplain.setOnClickListener(v -> {
-                com.example.ailanguagemaster.data.local.ExerciseEntity current = viewModel.getCurrentExercise().getValue();
+                ExerciseEntity current = viewModel.getCurrentExercise().getValue();
                 if (current != null) {
                     viewModel.explainAnswer(current.getContent(), question.getText(), selectedAnswer[0]);
                 }
@@ -179,6 +209,65 @@ public class ReadingFragment extends Fragment {
 
             binding.questionsContainer.addView(questionView);
         }
+    }
+    
+    private void submitAnswers() {
+        if (currentQuestions == null || currentQuestions.isEmpty()) {
+            Toast.makeText(getContext(), "Không có câu hỏi nào!", Toast.LENGTH_SHORT).show();
+            return;
+        }
+        
+        int totalQuestions = currentQuestions.size();
+        int answeredQuestions = userAnswers.size();
+        
+        // Check if all questions are answered
+        if (answeredQuestions < totalQuestions) {
+            Toast.makeText(getContext(), 
+                "Vui lòng trả lời tất cả " + totalQuestions + " câu hỏi! (Đã trả lời: " + answeredQuestions + ")", 
+                Toast.LENGTH_LONG).show();
+            return;
+        }
+        
+        // Calculate score
+        int correctCount = 0;
+        for (int i = 0; i < totalQuestions; i++) {
+            String userAnswer = userAnswers.get(i);
+            String correctAnswer = currentQuestions.get(i).getCorrectAnswer();
+            if (userAnswer != null && userAnswer.equalsIgnoreCase(correctAnswer)) {
+                correctCount++;
+            }
+        }
+        
+        double scorePercent = (correctCount * 100.0) / totalQuestions;
+        
+        // Update BKT and stats via ViewModel
+        viewModel.completeExercise(scorePercent);
+        
+        // Show result dialog
+        showResultDialog(correctCount, totalQuestions, scorePercent);
+    }
+    
+    private void showResultDialog(int correct, int total, double percent) {
+        String emoji = percent >= 70 ? "🎉" : percent >= 50 ? "👍" : "💪";
+        String message = percent >= 70 ? "Tuyệt vời! Bạn đã làm rất tốt!" : 
+                         percent >= 50 ? "Khá tốt! Hãy tiếp tục luyện tập!" : 
+                         "Đừng nản lòng! Hãy thử lại nhé!";
+        
+        new com.google.android.material.dialog.MaterialAlertDialogBuilder(requireContext(), R.style.CustomAlertDialog)
+            .setTitle(emoji + " Kết quả bài làm")
+            .setMessage(
+                "Số câu đúng: " + correct + "/" + total + "\n" +
+                "Điểm: " + String.format("%.1f", percent) + "%\n\n" + 
+                message
+            )
+            .setPositiveButton("Tiếp tục", (dialog, which) -> {
+                Navigation.findNavController(requireView()).popBackStack();
+            })
+            .setNegativeButton("Xem lại bài", (dialog, which) -> {
+                dialog.dismiss();
+            })
+            .setCancelable(false)
+            .show();
     }
 
     @Override

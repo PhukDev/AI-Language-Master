@@ -1,9 +1,13 @@
 package com.example.ailanguagemaster.ui.dashboard;
 
+import android.graphics.Bitmap;
+import android.graphics.BitmapFactory;
 import android.os.Bundle;
 import android.view.LayoutInflater;
 import android.view.View;
 import android.view.ViewGroup;
+
+import java.io.File;
 
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
@@ -65,6 +69,9 @@ public class DashboardFragment extends Fragment {
         viewModel.getUserStats().observe(getViewLifecycleOwner(), this::updateStatsUI);
         
         viewModel.getRecommendations().observe(getViewLifecycleOwner(), this::updateRecommendationsUI);
+        
+        // Observe profile image
+        viewModel.getProfileImagePath().observe(getViewLifecycleOwner(), this::loadProfileImage);
     }
     
     private void updateRecommendationsUI(java.util.List<DashboardViewModel.Recommendation> recommendations) {
@@ -86,6 +93,25 @@ public class DashboardFragment extends Fragment {
             binding.tvRec2Title.setText(rec2.title);
             binding.tvRec2Desc.setText(rec2.description);
             rec2Action = rec2.action; // Store action for click handler
+        }
+    }
+    
+    private void loadProfileImage(String imagePath) {
+        if (imagePath == null || imagePath.isEmpty()) {
+            binding.ivProfile.setImageResource(android.R.drawable.ic_menu_gallery);
+            return;
+        }
+        
+        try {
+            File imageFile = new File(imagePath);
+            if (imageFile.exists()) {
+                Bitmap bitmap = BitmapFactory.decodeFile(imagePath);
+                if (bitmap != null) {
+                    binding.ivProfile.setImageBitmap(bitmap);
+                }
+            }
+        } catch (Exception e) {
+            binding.ivProfile.setImageResource(android.R.drawable.ic_menu_gallery);
         }
     }
 

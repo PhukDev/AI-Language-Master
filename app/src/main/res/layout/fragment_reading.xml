@@ -129,6 +129,19 @@
                     android:layout_marginTop="16dp"
                     android:text="AI Explain"
                     app:icon="@android:drawable/ic_menu_help" />
+
+                <com.google.android.material.button.MaterialButton
+                    android:id="@+id/btn_submit"
+                    android:layout_width="match_parent"
+                    android:layout_height="56dp"
+                    android:layout_marginTop="24dp"
+                    android:text="Hoàn thành bài"
+                    android:textColor="@color/white"
+                    android:textStyle="bold"
+                    android:backgroundTint="@color/primary"
+                    app:icon="@drawable/ic_check"
+                    app:iconTint="@color/white"
+                    app:cornerRadius="12dp" />
             </LinearLayout>
         </androidx.core.widget.NestedScrollView>
 

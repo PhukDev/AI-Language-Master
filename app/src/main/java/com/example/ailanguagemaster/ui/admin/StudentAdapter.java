@@ -1,9 +1,14 @@
 package com.example.ailanguagemaster.ui.admin;
 
+import android.graphics.Bitmap;
+import android.graphics.BitmapFactory;
+import android.util.Base64;
 import android.view.ContextThemeWrapper;
 import android.view.LayoutInflater;
 import android.view.ViewGroup;
 import android.widget.PopupMenu;
+
+import com.google.firebase.firestore.FirebaseFirestore;
 
 import androidx.annotation.NonNull;
 import androidx.recyclerview.widget.DiffUtil;
@@ -81,6 +86,9 @@ public class StudentAdapter extends ListAdapter<User, StudentAdapter.StudentView
             
             // Use different icon for block button if already locked
             binding.btnBlock.setImageResource(isLocked ? R.drawable.ic_lock_open : R.drawable.ic_block);
+            
+            // Load profile image from Firestore Base64
+            loadProfileImage(user.getUid());
 
             // 3-dot menu button with PopupMenu
             binding.btnMenu.setOnClickListener(v -> {
@@ -108,6 +116,31 @@ public class StudentAdapter extends ListAdapter<User, StudentAdapter.StudentView
                 });
                 popup.show();
             });
+        }
+        
+        private void loadProfileImage(String userId) {
+            if (userId == null || userId.isEmpty()) {
+                binding.ivAvatar.setImageResource(android.R.drawable.ic_menu_gallery);
+                return;
+            }
+            
+            FirebaseFirestore.getInstance().collection("users").document(userId).get()
+                .addOnSuccessListener(doc -> {
+                    if (doc.exists() && doc.contains("profileImageBase64")) {
+                        String base64 = doc.getString("profileImageBase64");
+                        if (base64 != null && !base64.isEmpty()) {
+                            try {
+                                byte[] bytes = Base64.decode(base64, Base64.DEFAULT);
+                                Bitmap bitmap = BitmapFactory.decodeByteArray(bytes, 0, bytes.length);
+                                if (bitmap != null) {
+                                    binding.ivAvatar.setImageBitmap(bitmap);
+                                }
+                            } catch (Exception e) {
+                                binding.ivAvatar.setImageResource(android.R.drawable.ic_menu_gallery);
+                            }
+                        }
+                    }
+                });
         }
     }
 }
