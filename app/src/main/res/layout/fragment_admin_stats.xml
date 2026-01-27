@@ -10,7 +10,8 @@
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:background="@color/background_dark"
-        app:elevation="0dp">
+        app:elevation="0dp"
+        app:liftOnScroll="false">
 
         <androidx.constraintlayout.widget.ConstraintLayout
             android:layout_width="match_parent"
@@ -130,7 +131,7 @@
                                 android:id="@+id/tv_total_users"
                                 android:layout_width="wrap_content"
                                 android:layout_height="wrap_content"
-                                android:text="12,840"
+                                android:text="0"
                                 android:textColor="@color/text_primary"
                                 android:textSize="20sp"
                                 android:textStyle="bold" />
@@ -185,7 +186,7 @@
                                 android:id="@+id/tv_completion_rate"
                                 android:layout_width="wrap_content"
                                 android:layout_height="wrap_content"
-                                android:text="78.5%"
+                                android:text="0"
                                 android:textColor="@color/text_primary"
                                 android:textSize="20sp"
                                 android:textStyle="bold" />
@@ -238,7 +239,7 @@
                                 android:id="@+id/tv_avg_level"
                                 android:layout_width="wrap_content"
                                 android:layout_height="wrap_content"
-                                android:text="B2"
+                                android:text="0%"
                                 android:textColor="@color/text_primary"
                                 android:textSize="20sp"
                                 android:textStyle="bold" />
@@ -276,7 +277,7 @@
                         <TextView
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
-                            android:text="HOẠT ĐỘNG HÔM NAY"
+                            android:text="HOẠT ĐỘNG"
                             android:textAllCaps="true"
                             android:textColor="@color/text_secondary"
                             android:textSize="10sp" />
@@ -291,7 +292,7 @@
                                 android:id="@+id/tv_ai_feedback"
                                 android:layout_width="wrap_content"
                                 android:layout_height="wrap_content"
-                                android:text="4.2k"
+                                android:text="0"
                                 android:textColor="@color/text_primary"
                                 android:textSize="20sp"
                                 android:textStyle="bold" />
@@ -371,7 +372,7 @@
                                 android:id="@+id/tv_growth_total"
                                 android:layout_width="wrap_content"
                                 android:layout_height="wrap_content"
-                                android:text="+1,240"
+                                android:text="+0"
                                 android:textColor="@color/text_primary"
                                 android:textSize="24sp"
                                 android:textStyle="bold" />
@@ -393,7 +394,7 @@
                                 android:layout_width="wrap_content"
                                 android:layout_height="wrap_content"
                                 android:layout_marginStart="4dp"
-                                android:text="8.4%"
+                                android:text="0%"
                                 android:textColor="@color/accent_emerald"
                                 android:textSize="14sp"
                                 android:textStyle="bold" />
@@ -464,11 +465,12 @@
                 android:textSize="16sp"
                 android:textStyle="bold" />
 
-            <!-- A1-A2 -->
-            <include
-                layout="@layout/item_stats_progress_bar"
+            <!-- CEFR Distribution Container -->
+            <LinearLayout
+                android:id="@+id/container_cefr"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
+                android:orientation="vertical"
                 android:layout_marginBottom="12dp" />
 
         </LinearLayout>

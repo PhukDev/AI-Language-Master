@@ -102,11 +102,13 @@ public class UserStatsRepository {
             java.util.List<UserStats> allStats = userStatsDao.getAllUserStats();
             int totalAccuracy = 0;
             int activeToday = 0;
+            int totalExercises = 0;
             int count = 0;
             
             long todayStart = getTodayStartMillis();
             
             for (UserStats stats : allStats) {
+                totalExercises += stats.getTotalExercises();
                 if (stats.getAccuracy() > 0) {
                     totalAccuracy += stats.getAccuracy();
                     count++;
@@ -117,8 +119,33 @@ public class UserStatsRepository {
             }
             
             int avgAccuracy = count > 0 ? totalAccuracy / count : 0;
-            callback.onResult(new AggregateStats(avgAccuracy, activeToday));
+            callback.onResult(new AggregateStats(avgAccuracy, activeToday, totalExercises));
         });
+    }
+
+    /**
+     * Sync all users stats from Firestore (Admin only).
+     */
+    public void syncAllUserStats() {
+        firestore.collection("stats").get()
+            .addOnSuccessListener(querySnapshot -> {
+                if (!querySnapshot.isEmpty()) {
+                    executor.execute(() -> {
+                        for (com.google.firebase.firestore.DocumentSnapshot doc : querySnapshot.getDocuments()) {
+                            try {
+                                UserStats stats = doc.toObject(UserStats.class);
+                                if (stats != null) {
+                                    stats.setSynced(true);
+                                    userStatsDao.insertUserStats(stats);
+                                }
+                            } catch (Exception e) {
+                                android.util.Log.e("UserStatsRepository", "Error syncing stats: " + doc.getId(), e);
+                            }
+                        }
+                    });
+                }
+            })
+            .addOnFailureListener(e -> android.util.Log.e("UserStatsRepository", "Failed to sync all stats", e));
     }
     
     private long getTodayStartMillis() {
@@ -138,13 +165,19 @@ public class UserStatsRepository {
         void onResult(AggregateStats stats);
     }
     
+    public java.util.List<UserStats> getAllUserStatsLocal() {
+        return userStatsDao.getAllUserStats();
+    }
+
     public static class AggregateStats {
         public final int avgAccuracy;
         public final int activeToday;
+        public final int totalExercises;
         
-        public AggregateStats(int avgAccuracy, int activeToday) {
+        public AggregateStats(int avgAccuracy, int activeToday, int totalExercises) {
             this.avgAccuracy = avgAccuracy;
             this.activeToday = activeToday;
+            this.totalExercises = totalExercises;
         }
     }
 }

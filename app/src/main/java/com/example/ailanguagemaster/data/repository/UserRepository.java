@@ -82,16 +82,24 @@ public class UserRepository {
                 } else {
                     // New user, create profile with default role
                     user = new User(uid);
-                    user.setEmail(firebaseUser.getEmail());
-                    user.setDisplayName(firebaseUser.getDisplayName());
+                    String email = firebaseUser.getEmail();
+                    String displayName = firebaseUser.getDisplayName();
+                    user.setEmail(email != null ? email : "");
+                    user.setDisplayName(displayName != null ? displayName : "User");
                     user.setRole(User.ROLE_USER);
+                    user.setStatus(User.STATUS_ACTIVE);
                     
                     // Save to Firestore
                     saveUserToFirestore(user);
                 }
                 
-                // Cache locally
+                // Sanitize before Room insert (prevent NullPointerException)
                 if (user != null) {
+                    if (user.getEmail() == null) user.setEmail("");
+                    if (user.getDisplayName() == null) user.setDisplayName("User");
+                    if (user.getRole() == null) user.setRole(User.ROLE_USER);
+                    if (user.getStatus() == null) user.setStatus(User.STATUS_ACTIVE);
+                    
                     cachedUser = user;
                     final User finalUser = user;
                     executor.execute(() -> {

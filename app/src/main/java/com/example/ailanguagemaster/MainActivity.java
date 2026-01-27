@@ -44,9 +44,10 @@ public class MainActivity extends AppCompatActivity {
             navController.addOnDestinationChangedListener((controller, destination, arguments) -> {
                 int destId = destination.getId();
                 
-                // Hide bottom nav on login, register, and placement test screens
+                // Hide bottom nav on login, register, forgot password, and placement test screens
                 if (destId == R.id.loginFragment || 
                     destId == R.id.registerFragment || 
+                    destId == R.id.forgotPasswordFragment ||
                     destId == R.id.placementTestFragment ||
                     destId == R.id.readingFragment ||
                     destId == R.id.writingFragment) {

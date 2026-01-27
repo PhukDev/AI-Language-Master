@@ -59,18 +59,48 @@ public class AuthViewModel extends ViewModel {
         authRepository.login(email, password)
                 .addOnSuccessListener(authResult -> {
                     FirebaseUser firebaseUser = authResult.getUser();
-                    _user.setValue(firebaseUser);
                     
-                    // Sync user data and role
+                    // Check if user is locked before allowing access
                     if (firebaseUser != null) {
-                        loadUserData(firebaseUser);
+                        checkUserStatusAndProceed(firebaseUser);
+                    } else {
+                        _isLoading.setValue(false);
                     }
-                    _isLoading.setValue(false);
                 })
                 .addOnFailureListener(e -> {
                     _error.setValue(e.getMessage());
                     _isLoading.setValue(false);
                 });
+    }
+    
+    private void checkUserStatusAndProceed(FirebaseUser firebaseUser) {
+        com.google.firebase.firestore.FirebaseFirestore.getInstance()
+            .collection("users")
+            .document(firebaseUser.getUid())
+            .get()
+            .addOnSuccessListener(documentSnapshot -> {
+                if (documentSnapshot.exists()) {
+                    String status = documentSnapshot.getString("status");
+                    if ("locked".equals(status)) {
+                        // User is locked - logout and show error
+                        authRepository.logout();
+                        _user.setValue(null);
+                        _error.setValue("Tài khoản của bạn đã bị khóa. Vui lòng liên hệ quản trị viên.");
+                        _isLoading.setValue(false);
+                        return;
+                    }
+                }
+                // User is not locked - proceed with login
+                _user.setValue(firebaseUser);
+                loadUserData(firebaseUser);
+                _isLoading.setValue(false);
+            })
+            .addOnFailureListener(e -> {
+                // If we can't check status, proceed (new user or network issue)
+                _user.setValue(firebaseUser);
+                loadUserData(firebaseUser);
+                _isLoading.setValue(false);
+            });
     }
 
     public com.google.android.gms.tasks.Task<Void> sendPasswordResetEmail(String email) {

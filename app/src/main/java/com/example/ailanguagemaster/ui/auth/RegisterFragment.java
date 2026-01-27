@@ -17,13 +17,11 @@ import com.example.ailanguagemaster.databinding.FragmentRegisterBinding;
 
 import dagger.hilt.android.AndroidEntryPoint;
 
-import android.content.Intent;
-import com.example.ailanguagemaster.ui.admin.AdminActivity;
-
 @AndroidEntryPoint
 public class RegisterFragment extends Fragment {
     private FragmentRegisterBinding binding;
     private AuthViewModel authViewModel;
+    private boolean isRegistering = false;  // Flag to track registration in progress
 
     @Nullable
     @Override
@@ -41,9 +39,10 @@ public class RegisterFragment extends Fragment {
             String email = binding.emailEditText.getText().toString();
             String password = binding.passwordEditText.getText().toString();
             if (!email.isEmpty() && !password.isEmpty()) {
+                isRegistering = true;  // Set flag before registering
                 authViewModel.register(email, password);
             } else {
-                Toast.makeText(getContext(), "Please fill all fields", Toast.LENGTH_SHORT).show();
+                Toast.makeText(getContext(), "Vui lòng điền đầy đủ thông tin", Toast.LENGTH_SHORT).show();
             }
         });
 
@@ -51,32 +50,39 @@ public class RegisterFragment extends Fragment {
             Navigation.findNavController(view).navigate(R.id.action_registerFragment_to_loginFragment)
         );
 
-        // Observe full user profile for role-based navigation
-        authViewModel.getUserProfile().observe(getViewLifecycleOwner(), user -> {
-            if (user != null && !requireActivity().isFinishing()) {
-                if (user.isAdmin()) {
-                    // Navigate to AdminActivity and clear stack
-                    Intent intent = new Intent(requireContext(), AdminActivity.class);
-                    intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TASK);
-                    startActivity(intent);
-                    requireActivity().finish();
-                } else {
-                    // Navigate to regular Dashboard
-                    Navigation.findNavController(view).navigate(R.id.dashboardFragment);
-                }
+        // Observe FirebaseUser - navigate to dashboard when registration succeeds
+        authViewModel.getUser().observe(getViewLifecycleOwner(), firebaseUser -> {
+            // Only navigate if we were actually registering
+            if (isRegistering && firebaseUser != null) {
+                isRegistering = false;  // Reset flag
+                navigateToDashboard();
             }
         });
 
         authViewModel.getError().observe(getViewLifecycleOwner(), error -> {
-            if (error != null) {
+            if (error != null && isRegistering) {
+                isRegistering = false;  // Reset flag on error
                 Toast.makeText(getContext(), error, Toast.LENGTH_LONG).show();
             }
         });
 
         authViewModel.isLoading().observe(getViewLifecycleOwner(), isLoading -> {
-            binding.loadingSpinner.setVisibility(isLoading ? View.VISIBLE : View.GONE);
-            binding.registerButton.setEnabled(!isLoading);
+            if (binding != null) {
+                binding.loadingSpinner.setVisibility(isLoading ? View.VISIBLE : View.GONE);
+                binding.registerButton.setEnabled(!isLoading);
+            }
         });
+    }
+    
+    private void navigateToDashboard() {
+        if (isAdded() && getView() != null && !requireActivity().isFinishing()) {
+            try {
+                // New users should go to Placement Test first
+                Navigation.findNavController(getView()).navigate(R.id.action_registerFragment_to_placementTestFragment);
+            } catch (Exception e) {
+                android.util.Log.e("RegisterFragment", "Navigation failed", e);
+            }
+        }
     }
 
     @Override

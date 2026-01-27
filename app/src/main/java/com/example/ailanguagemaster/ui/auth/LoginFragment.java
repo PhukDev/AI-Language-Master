@@ -37,8 +37,8 @@ public class LoginFragment extends Fragment {
         super.onViewCreated(view, savedInstanceState);
         authViewModel = new ViewModelProvider(this).get(AuthViewModel.class);
 
-        // Sync user role if already logged in
-        authViewModel.syncUserRole();
+        // Check for existing logged in user (works offline)
+        checkExistingLogin();
 
         binding.loginButton.setOnClickListener(v -> {
             String email = binding.emailEditText.getText().toString();
@@ -46,7 +46,7 @@ public class LoginFragment extends Fragment {
             if (!email.isEmpty() && !password.isEmpty()) {
                 authViewModel.login(email, password);
             } else {
-                Toast.makeText(getContext(), "Please fill all fields", Toast.LENGTH_SHORT).show();
+                Toast.makeText(getContext(), "Vui lòng điền đầy đủ thông tin", Toast.LENGTH_SHORT).show();
             }
         });
 
@@ -78,6 +78,12 @@ public class LoginFragment extends Fragment {
             com.example.ailanguagemaster.data.model.User user = authViewModel.getUserProfile().getValue();
             if (user != null) {
                 navigateBasedOnRole(user);
+            } else {
+                // Try with cached user for offline mode
+                com.example.ailanguagemaster.data.model.User cachedUser = authViewModel.getCachedUser();
+                if (cachedUser != null) {
+                    navigateBasedOnRole(cachedUser);
+                }
             }
         });
         
@@ -86,10 +92,14 @@ public class LoginFragment extends Fragment {
             showLoginForm();
         });
 
-        // Observe errors
+        // Observe errors with offline-friendly message
         authViewModel.getError().observe(getViewLifecycleOwner(), error -> {
             if (error != null) {
-                Toast.makeText(getContext(), error, Toast.LENGTH_LONG).show();
+                String message = error;
+                if (error.contains("network") || error.contains("Unable to resolve host") || error.contains("timeout")) {
+                    message = "Không có kết nối mạng. Vui lòng kiểm tra internet của bạn.";
+                }
+                Toast.makeText(getContext(), message, Toast.LENGTH_LONG).show();
             }
         });
 
@@ -98,6 +108,17 @@ public class LoginFragment extends Fragment {
             binding.loadingSpinner.setVisibility(isLoading ? View.VISIBLE : View.GONE);
             binding.loginButton.setEnabled(!isLoading);
         });
+    }
+    
+    private void checkExistingLogin() {
+        // Sync user role if already logged in (works with cached data)
+        authViewModel.syncUserRole();
+        
+        // Also check cached user for offline support
+        com.example.ailanguagemaster.data.model.User cachedUser = authViewModel.getCachedUser();
+        if (cachedUser != null) {
+            showLoggedInState(cachedUser);
+        }
     }
 
     private void showLoggedInState(com.example.ailanguagemaster.data.model.User user) {
