@@ -37,11 +37,14 @@ public class AdminStatsViewModel extends ViewModel {
     private final MutableLiveData<Stats> _stats = new MutableLiveData<>();
     public LiveData<Stats> getStats() { return _stats; }
     
-    // Cached values
+    // Cached values - these are TOTALS in the system
     private int cachedTotalUsers = 0;
-    private int cachedTotalExercises = 0;
+    private int cachedTotalExercisesInSystem = 0;
+    
+    // Cached values - filtered by period
+    private int cachedExercisesCompletedInPeriod = 0;
     private int cachedAvgAccuracy = 0;
-    private int cachedActiveToday = 0;
+    private int cachedActiveInPeriod = 0;
     private Map<String, Integer> cachedCefrDist = new HashMap<>();
     
     // Time period filter
@@ -77,7 +80,8 @@ public class AdminStatsViewModel extends ViewModel {
     
     public void setTimePeriod(TimePeriod period) {
         this.currentPeriod = period;
-        refresh();
+        // Only reload aggregate stats when period changes (users and exercises in system don't change)
+        loadAggregateStatsAndCefr();
     }
     
     public void refresh() {
@@ -85,7 +89,7 @@ public class AdminStatsViewModel extends ViewModel {
         userStatsRepository.syncAllUserStats();
         
         loadUserCountFromFirestore();
-        loadExerciseCount();
+        loadExerciseCountInSystem();
         loadAggregateStatsAndCefr();
     }
     
@@ -94,17 +98,17 @@ public class AdminStatsViewModel extends ViewModel {
             .get()
             .addOnSuccessListener(querySnapshot -> {
                 cachedTotalUsers = querySnapshot != null ? querySnapshot.size() : 0;
-                Log.d(TAG, "Loaded user count: " + cachedTotalUsers);
+                Log.d(TAG, "Loaded total user count: " + cachedTotalUsers);
                 emitStats();
             })
             .addOnFailureListener(e -> Log.e(TAG, "Failed to load user count", e));
     }
     
-    private void loadExerciseCount() {
+    private void loadExerciseCountInSystem() {
         executor.execute(() -> {
             List<ExerciseEntity> exercises = exerciseRepository.getAllExercisesLocal();
-            cachedTotalExercises = exercises != null ? exercises.size() : 0;
-            Log.d(TAG, "Loaded exercise count: " + cachedTotalExercises);
+            cachedTotalExercisesInSystem = exercises != null ? exercises.size() : 0;
+            Log.d(TAG, "Loaded exercise count in system: " + cachedTotalExercisesInSystem);
             emitStats();
         });
     }
@@ -115,19 +119,27 @@ public class AdminStatsViewModel extends ViewModel {
             
             if (allStats == null || allStats.isEmpty()) {
                 Log.d(TAG, "No user stats found");
+                cachedExercisesCompletedInPeriod = 0;
+                cachedAvgAccuracy = 0;
+                cachedActiveInPeriod = 0;
+                cachedCefrDist = new HashMap<>();
+                cachedCefrDist.put("A1", 0);
+                cachedCefrDist.put("A2", 0);
+                cachedCefrDist.put("B1", 0);
+                cachedCefrDist.put("B2", 0);
+                cachedCefrDist.put("C1", 0);
                 emitStats();
                 return;
             }
             
             // Calculate time boundary based on period
             long periodStart = getPeriodStartMillis();
-            long todayStart = getTodayStartMillis();
             
             // Calculate aggregate stats
             int totalAccuracy = 0;
             int totalExercisesCompleted = 0;
             int activeInPeriod = 0;
-            int count = 0;
+            int userCountWithAccuracy = 0;
             
             // Reset CEFR distribution
             Map<String, Integer> newCefrDist = new HashMap<>();
@@ -142,16 +154,23 @@ public class AdminStatsViewModel extends ViewModel {
                 boolean isActiveInPeriod = stats.getLastActiveTimestamp() >= periodStart;
                 
                 if (isActiveInPeriod) {
-                    // Aggregate exercises
-                    totalExercisesCompleted += stats.getTotalExercises();
+                    // Count active users
+                    activeInPeriod++;
                     
-                    // Aggregate accuracy
-                    if (stats.getAccuracy() > 0) {
-                        totalAccuracy += stats.getAccuracy();
-                        count++;
+                    // Aggregate exercises completed based on period
+                    // For TODAY: use completedToday (accurate daily count)
+                    // For other periods: use totalExercises (cumulative, not accurate per-period)
+                    if (currentPeriod == TimePeriod.TODAY) {
+                        totalExercisesCompleted += stats.getCompletedToday();
+                    } else {
+                        totalExercisesCompleted += stats.getTotalExercises();
                     }
                     
-                    activeInPeriod++;
+                    // Aggregate accuracy (only count users with accuracy > 0)
+                    if (stats.getAccuracy() > 0) {
+                        totalAccuracy += stats.getAccuracy();
+                        userCountWithAccuracy++;
+                    }
                     
                     // CEFR distribution based on accuracy (only active users)
                     int acc = stats.getAccuracy();
@@ -163,14 +182,15 @@ public class AdminStatsViewModel extends ViewModel {
                 }
             }
             
-            cachedAvgAccuracy = count > 0 ? totalAccuracy / count : 0;
-            cachedActiveToday = activeInPeriod;
-            cachedTotalExercises = totalExercisesCompleted;
+            cachedAvgAccuracy = userCountWithAccuracy > 0 ? totalAccuracy / userCountWithAccuracy : 0;
+            cachedActiveInPeriod = activeInPeriod;
+            cachedExercisesCompletedInPeriod = totalExercisesCompleted;
             cachedCefrDist = newCefrDist;
             
-            Log.d(TAG, "Loaded aggregate stats (period=" + currentPeriod + "): accuracy=" + cachedAvgAccuracy + 
-                       ", active=" + cachedActiveToday + 
-                       ", exercises=" + cachedTotalExercises);
+            Log.d(TAG, "Loaded aggregate stats (period=" + currentPeriod + "): " +
+                       "active=" + cachedActiveInPeriod + 
+                       ", exercises=" + cachedExercisesCompletedInPeriod +
+                       ", accuracy=" + cachedAvgAccuracy + "%");
             
             emitStats();
         });
@@ -184,7 +204,7 @@ public class AdminStatsViewModel extends ViewModel {
         cal.set(java.util.Calendar.MILLISECOND, 0);
         
         if (currentPeriod == TimePeriod.TODAY) {
-            // Today only
+            // Today only - from midnight today
             return cal.getTimeInMillis();
         } else {
             // Subtract days
@@ -193,21 +213,22 @@ public class AdminStatsViewModel extends ViewModel {
         }
     }
     
-    private long getTodayStartMillis() {
-        java.util.Calendar cal = java.util.Calendar.getInstance();
-        cal.set(java.util.Calendar.HOUR_OF_DAY, 0);
-        cal.set(java.util.Calendar.MINUTE, 0);
-        cal.set(java.util.Calendar.SECOND, 0);
-        cal.set(java.util.Calendar.MILLISECOND, 0);
-        return cal.getTimeInMillis();
-    }
-    
     private void emitStats() {
+        // For display:
+        // - totalUsers: show active in period for filtered views, total for 30 days
+        // - totalExercises: show exercises completed in period
+        // - avgAccuracy: from filtered users
+        // - activeToday: active in period
+        
+        int displayUsers = (currentPeriod == TimePeriod.LAST_30_DAYS) 
+            ? cachedTotalUsers 
+            : cachedActiveInPeriod;
+        
         _stats.postValue(new Stats(
-            cachedTotalUsers,
-            cachedTotalExercises,
+            displayUsers,
+            cachedExercisesCompletedInPeriod,
             cachedAvgAccuracy,
-            cachedActiveToday,
+            cachedActiveInPeriod,
             new HashMap<>(cachedCefrDist)
         ));
     }

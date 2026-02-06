@@ -1,9 +1,12 @@
 package com.example.ailanguagemaster.ui.reading;
 
 import android.os.Bundle;
+import android.text.Editable;
+import android.text.TextWatcher;
 import android.view.LayoutInflater;
 import android.view.View;
 import android.view.ViewGroup;
+import android.widget.EditText;
 import android.widget.RadioButton;
 import android.widget.RadioGroup;
 import android.widget.TextView;
@@ -20,6 +23,7 @@ import com.example.ailanguagemaster.data.local.ExerciseEntity;
 import com.example.ailanguagemaster.data.model.Question;
 import com.example.ailanguagemaster.databinding.FragmentReadingBinding;
 import com.google.android.material.button.MaterialButton;
+import com.google.android.material.textfield.TextInputLayout;
 
 import java.util.HashMap;
 import java.util.List;
@@ -32,7 +36,7 @@ public class ReadingFragment extends Fragment {
     private FragmentReadingBinding binding;
     private ReadingViewModel viewModel;
     
-    // Track user answers: questionIndex -> selectedOptionLetter (A, B, C, D)
+    // Track user answers: questionIndex -> answer (letter for MC, text for fill-in)
     private final Map<Integer, String> userAnswers = new HashMap<>();
     private List<Question> currentQuestions;
 
@@ -124,6 +128,27 @@ public class ReadingFragment extends Fragment {
         });
     }
 
+    /**
+     * Check if a question requires multiple answers (e.g., "B,E" or "C,D,E")
+     */
+    private boolean isMultiAnswerQuestion(Question question) {
+        String correctAnswer = question.getCorrectAnswer();
+        return correctAnswer != null && correctAnswer.contains(",");
+    }
+
+    /**
+     * Check if a question is fill-in-blank type
+     */
+    private boolean isFillInBlankQuestion(Question question) {
+        Question.Type type = question.getType();
+        if (type == Question.Type.FILL_IN_BLANK) {
+            return true;
+        }
+        // Also check if options list is empty (another indicator of fill-in-blank)
+        List<String> options = question.getOptions();
+        return options == null || options.isEmpty();
+    }
+
     private void displayQuestions(List<Question> questions) {
         binding.questionsContainer.removeAllViews();
         if (questions == null || questions.isEmpty()) {
@@ -141,74 +166,162 @@ public class ReadingFragment extends Fragment {
             TextView tvNumber = questionView.findViewById(R.id.tv_question_number);
             TextView tvText = questionView.findViewById(R.id.tv_question_text);
             RadioGroup rgOptions = questionView.findViewById(R.id.rg_options);
+            TextInputLayout tilFillBlank = questionView.findViewById(R.id.til_fill_blank);
+            EditText etFillBlank = questionView.findViewById(R.id.et_fill_blank);
+            TextView tvMultiWarning = questionView.findViewById(R.id.tv_multi_answer_warning);
             TextView tvExplanation = questionView.findViewById(R.id.tv_explanation);
             MaterialButton btnAiExplain = questionView.findViewById(R.id.btn_ai_explain);
 
             tvNumber.setText("CÂU HỎI " + (i + 1) + " / " + questions.size());
             tvText.setText(question.getText());
 
-            List<String> options = question.getOptions();
-            int[] rbIds = {
-                R.id.rb_option_a,
-                R.id.rb_option_b,
-                R.id.rb_option_c,
-                R.id.rb_option_d
-            };
-
             final int questionIndex = i;
-            final String[] selectedAnswer = {""};
+            
+            // Check question type
+            if (isFillInBlankQuestion(question)) {
+                // FILL_IN_BLANK question
+                rgOptions.setVisibility(View.GONE);
+                tilFillBlank.setVisibility(View.VISIBLE);
+                
+                etFillBlank.addTextChangedListener(new TextWatcher() {
+                    @Override
+                    public void beforeTextChanged(CharSequence s, int start, int count, int after) {}
 
-            for (int j = 0; j < rbIds.length; j++) {
-                RadioButton rb = questionView.findViewById(rbIds[j]);
-                if (options != null && j < options.size()) {
-                    rb.setVisibility(View.VISIBLE);
-                    rb.setText(options.get(j));
-                    rb.setEnabled(true);
-                    rb.setChecked(false);
-                    
-                    final int optionIndex = j;
-                    rb.setOnClickListener(v -> {
-                        String selectedLetter = String.valueOf((char)('A' + optionIndex));
-                        selectedAnswer[0] = options.get(optionIndex);
-                        
-                        // Store answer for scoring
-                        userAnswers.put(questionIndex, selectedLetter);
-                        
-                        // Immediate feedback
-                        boolean isCorrect = question.getCorrectAnswer().equalsIgnoreCase(selectedLetter);
-                        
-                        tvExplanation.setVisibility(View.VISIBLE);
-                        btnAiExplain.setVisibility(View.VISIBLE);
-                        
-                        if (isCorrect) {
-                            tvExplanation.setText("✓ Chính xác! Đáp án là " + question.getCorrectAnswer());
-                            tvExplanation.setTextColor(getResources().getColor(R.color.accent_emerald, null));
+                    @Override
+                    public void onTextChanged(CharSequence s, int start, int before, int count) {}
+
+                    @Override
+                    public void afterTextChanged(Editable s) {
+                        String answer = s.toString().trim();
+                        if (!answer.isEmpty()) {
+                            userAnswers.put(questionIndex, answer);
                         } else {
-                            tvExplanation.setText("✗ Sai. Đáp án đúng là " + question.getCorrectAnswer());
-                            tvExplanation.setTextColor(getResources().getColor(R.color.accent_orange, null));
+                            userAnswers.remove(questionIndex);
                         }
-                        
-                        rb.setChecked(true);
-                        
-                        // Disable other options after selection
-                        for (int k = 0; k < rgOptions.getChildCount(); k++) {
-                            rgOptions.getChildAt(k).setEnabled(false);
-                        }
-                    });
-                } else {
-                    rb.setVisibility(View.GONE);
-                }
+                    }
+                });
+                
+            } else if (isMultiAnswerQuestion(question)) {
+                // Multi-answer question - show warning but still allow interaction
+                rgOptions.setVisibility(View.VISIBLE);
+                tilFillBlank.setVisibility(View.GONE);
+                tvMultiWarning.setVisibility(View.VISIBLE);
+                
+                // Setup options but mark as answered when any option is selected
+                setupRadioOptions(questionView, question, questionIndex, tvExplanation, btnAiExplain);
+                
+            } else {
+                // Standard MULTIPLE_CHOICE question
+                rgOptions.setVisibility(View.VISIBLE);
+                tilFillBlank.setVisibility(View.GONE);
+                
+                setupRadioOptions(questionView, question, questionIndex, tvExplanation, btnAiExplain);
             }
 
             btnAiExplain.setOnClickListener(v -> {
                 ExerciseEntity current = viewModel.getCurrentExercise().getValue();
                 if (current != null) {
-                    viewModel.explainAnswer(current.getContent(), question.getText(), selectedAnswer[0]);
+                    String userAnswer = userAnswers.get(questionIndex);
+                    viewModel.explainAnswer(current.getContent(), question.getText(), 
+                        userAnswer != null ? userAnswer : "No answer selected");
                 }
             });
 
             binding.questionsContainer.addView(questionView);
         }
+    }
+    
+    private void setupRadioOptions(View questionView, Question question, int questionIndex, 
+                                   TextView tvExplanation, MaterialButton btnAiExplain) {
+        List<String> options = question.getOptions();
+        int[] rbIds = {
+            R.id.rb_option_a,
+            R.id.rb_option_b,
+            R.id.rb_option_c,
+            R.id.rb_option_d,
+            R.id.rb_option_e,
+            R.id.rb_option_f,
+            R.id.rb_option_g,
+            R.id.rb_option_h,
+            R.id.rb_option_i,
+            R.id.rb_option_j
+        };
+        RadioGroup rgOptions = questionView.findViewById(R.id.rg_options);
+
+        for (int j = 0; j < rbIds.length; j++) {
+            RadioButton rb = questionView.findViewById(rbIds[j]);
+            if (options != null && j < options.size()) {
+                rb.setVisibility(View.VISIBLE);
+                rb.setText(options.get(j));
+                rb.setEnabled(true);
+                rb.setChecked(false);
+                
+                final int optionIndex = j;
+                rb.setOnClickListener(v -> {
+                    String selectedLetter = String.valueOf((char)('A' + optionIndex));
+                    
+                    // Store answer for scoring
+                    userAnswers.put(questionIndex, selectedLetter);
+                    
+                    // Check if correct 
+                    boolean isCorrect = checkAnswer(question.getCorrectAnswer(), selectedLetter);
+                    
+                    tvExplanation.setVisibility(View.VISIBLE);
+                    btnAiExplain.setVisibility(View.VISIBLE);
+                    
+                    if (isCorrect) {
+                        tvExplanation.setText("✓ Chính xác! Đáp án đúng là " + question.getCorrectAnswer());
+                        tvExplanation.setTextColor(getResources().getColor(R.color.accent_emerald, null));
+                    } else {
+                        tvExplanation.setText("✗ Sai. Đáp án đúng là " + question.getCorrectAnswer());
+                        tvExplanation.setTextColor(getResources().getColor(R.color.accent_orange, null));
+                    }
+                    
+                    rb.setChecked(true);
+                    
+                    // Disable other options after selection
+                    for (int k = 0; k < rgOptions.getChildCount(); k++) {
+                        rgOptions.getChildAt(k).setEnabled(false);
+                    }
+                });
+            } else {
+                rb.setVisibility(View.GONE);
+            }
+        }
+    }
+    
+    /**
+     * Check if user's answer matches the correct answer.
+     * Handles both single answers ("A") and multi-answers ("B,E").
+     * For multi-answer questions, a single selection is considered correct if it's one of the options.
+     */
+    private boolean checkAnswer(String correctAnswer, String userAnswer) {
+        if (correctAnswer == null || userAnswer == null) {
+            return false;
+        }
+        
+        // Normalize both answers
+        String normalizedCorrect = correctAnswer.trim().toUpperCase();
+        String normalizedUser = userAnswer.trim().toUpperCase();
+        
+        // Check for exact match first
+        if (normalizedCorrect.equalsIgnoreCase(normalizedUser)) {
+            return true;
+        }
+        
+        // For multi-answer questions (e.g., "B,E"), check if user selected one of them
+        // This is partial credit - we'll mark it as "partially correct"
+        if (normalizedCorrect.contains(",")) {
+            String[] correctOptions = normalizedCorrect.split(",");
+            for (String option : correctOptions) {
+                if (option.trim().equalsIgnoreCase(normalizedUser)) {
+                    return true; // User selected one of the correct options
+                }
+            }
+        }
+        
+        // For fill-in-blank, do case-insensitive comparison
+        return normalizedCorrect.equalsIgnoreCase(normalizedUser);
     }
     
     private void submitAnswers() {
@@ -233,7 +346,7 @@ public class ReadingFragment extends Fragment {
         for (int i = 0; i < totalQuestions; i++) {
             String userAnswer = userAnswers.get(i);
             String correctAnswer = currentQuestions.get(i).getCorrectAnswer();
-            if (userAnswer != null && userAnswer.equalsIgnoreCase(correctAnswer)) {
+            if (checkAnswer(correctAnswer, userAnswer)) {
                 correctCount++;
             }
         }

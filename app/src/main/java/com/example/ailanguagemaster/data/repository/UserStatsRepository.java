@@ -73,11 +73,26 @@ public class UserStatsRepository {
             // Mark as needing sync and update timestamp
             stats.setSynced(false);
             stats.setLastUpdated(System.currentTimeMillis());
-            userStatsDao.updateUserStats(stats);
+            
+            // Use insertUserStats which has REPLACE strategy (works for both insert and update)
+            userStatsDao.insertUserStats(stats);
 
-            // Schedule sync for when network is available
+            // Sync to Firestore directly for immediate visibility
             if (!stats.getUserId().equals("guest")) {
-                enqueueSyncWorker();
+                firestore.collection("stats")
+                    .document(stats.getUserId())
+                    .set(stats)
+                    .addOnSuccessListener(aVoid -> {
+                        // Mark as synced after successful upload
+                        stats.setSynced(true);
+                        executor.execute(() -> userStatsDao.insertUserStats(stats));
+                        android.util.Log.d("UserStatsRepository", "Stats synced to Firestore: " + stats.getTotalExercises() + " exercises");
+                    })
+                    .addOnFailureListener(e -> {
+                        // Schedule sync for later if direct sync fails
+                        android.util.Log.e("UserStatsRepository", "Direct sync failed, scheduling worker", e);
+                        enqueueSyncWorker();
+                    });
             }
         });
     }

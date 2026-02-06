@@ -35,13 +35,13 @@
             android:textStyle="bold"
             android:layout_marginBottom="20dp" />
 
+        <!-- RadioGroup for MULTIPLE_CHOICE questions -->
         <RadioGroup
             android:id="@+id/rg_options"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:orientation="vertical">
 
-            <!-- Options will be added programmatically or we can have 4 fixed and hide extra -->
             <RadioButton
                 android:id="@+id/rb_option_a"
                 android:layout_width="match_parent"
@@ -82,6 +82,7 @@
                 android:id="@+id/rb_option_d"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
+                android:layout_marginBottom="8dp"
                 android:background="@drawable/bg_option_selector"
                 android:button="@null"
                 android:padding="16dp"
@@ -89,7 +90,116 @@
                 android:textColor="@color/text_primary"
                 android:textSize="14sp" />
 
+            <RadioButton
+                android:id="@+id/rb_option_e"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginBottom="8dp"
+                android:background="@drawable/bg_option_selector"
+                android:button="@null"
+                android:padding="16dp"
+                android:text="Option E"
+                android:textColor="@color/text_primary"
+                android:textSize="14sp"
+                android:visibility="gone" />
+
+            <RadioButton
+                android:id="@+id/rb_option_f"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginBottom="8dp"
+                android:background="@drawable/bg_option_selector"
+                android:button="@null"
+                android:padding="16dp"
+                android:text="Option F"
+                android:textColor="@color/text_primary"
+                android:textSize="14sp"
+                android:visibility="gone" />
+
+            <RadioButton
+                android:id="@+id/rb_option_g"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginBottom="8dp"
+                android:background="@drawable/bg_option_selector"
+                android:button="@null"
+                android:padding="16dp"
+                android:text="Option G"
+                android:textColor="@color/text_primary"
+                android:textSize="14sp"
+                android:visibility="gone" />
+
+            <RadioButton
+                android:id="@+id/rb_option_h"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginBottom="8dp"
+                android:background="@drawable/bg_option_selector"
+                android:button="@null"
+                android:padding="16dp"
+                android:text="Option H"
+                android:textColor="@color/text_primary"
+                android:textSize="14sp"
+                android:visibility="gone" />
+
+            <RadioButton
+                android:id="@+id/rb_option_i"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginBottom="8dp"
+                android:background="@drawable/bg_option_selector"
+                android:button="@null"
+                android:padding="16dp"
+                android:text="Option I"
+                android:textColor="@color/text_primary"
+                android:textSize="14sp"
+                android:visibility="gone" />
+
+            <RadioButton
+                android:id="@+id/rb_option_j"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:background="@drawable/bg_option_selector"
+                android:button="@null"
+                android:padding="16dp"
+                android:text="Option J"
+                android:textColor="@color/text_primary"
+                android:textSize="14sp"
+                android:visibility="gone" />
+
         </RadioGroup>
+
+        <!-- EditText for FILL_IN_BLANK questions -->
+        <com.google.android.material.textfield.TextInputLayout
+            android:id="@+id/til_fill_blank"
+            style="@style/Widget.Material3.TextInputLayout.OutlinedBox"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:hint="Nhập câu trả lời..."
+            android:visibility="gone"
+            app:boxStrokeColor="@color/primary"
+            app:hintTextColor="@color/text_secondary">
+
+            <com.google.android.material.textfield.TextInputEditText
+                android:id="@+id/et_fill_blank"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:textColor="@color/text_primary"
+                android:inputType="text" />
+
+        </com.google.android.material.textfield.TextInputLayout>
+
+        <!-- Warning for multi-answer questions -->
+        <TextView
+            android:id="@+id/tv_multi_answer_warning"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:padding="12dp"
+            android:background="@drawable/bg_explanation"
+            android:textColor="@color/accent_orange"
+            android:textSize="13sp"
+            android:visibility="gone"
+            android:text="⚠️ Câu hỏi này yêu cầu chọn nhiều đáp án (chức năng đang phát triển)" />
 
         <TextView
             android:id="@+id/tv_explanation"
